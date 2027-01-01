@@ -3320,31 +3320,71 @@
       if (input) input.style.fontFamily = getFontCssFamily(val);
     }
 
-    // Comprehensive CSS font-family strings with full 100-900 weight support
-    function getFontCssFamily(key) {
+    // Eagerly preload all 100-900 multi-weight Google Fonts so Canvas & DOM never silently fall back to Windows Arial 400!
+    let _fontsPreloaded = false;
+    function preloadMultiWeightFonts() {
+      if (_fontsPreloaded || !document.fonts || !document.fonts.load) return;
+      _fontsPreloaded = true;
+      const loads = [
+        '100 14px Inter', '200 14px Inter', '300 14px Inter', '400 14px Inter',
+        '500 14px Inter', '600 14px Inter', '700 14px Inter', '800 14px Inter', '900 14px Inter',
+        'italic 300 14px Inter', 'italic 400 14px Inter', 'italic 700 14px Inter',
+        '100 14px Roboto', '300 14px Roboto', '400 14px Roboto', '500 14px Roboto', '700 14px Roboto', '900 14px Roboto',
+        '300 14px Lato', '400 14px Lato', '700 14px Lato',
+        '300 14px "Open Sans"', '400 14px "Open Sans"', '600 14px "Open Sans"', '700 14px "Open Sans"',
+        '300 14px Merriweather', '400 14px Merriweather', '700 14px Merriweather', '900 14px Merriweather',
+        '400 14px "EB Garamond"', '500 14px "EB Garamond"', '600 14px "EB Garamond"', '700 14px "EB Garamond"',
+        '200 14px "JetBrains Mono"', '300 14px "JetBrains Mono"', '400 14px "JetBrains Mono"', '700 14px "JetBrains Mono"'
+      ];
+      Promise.allSettled(loads.map(f => document.fonts.load(f))).catch(() => {});
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('DOMContentLoaded', preloadMultiWeightFonts);
+      setTimeout(preloadMultiWeightFonts, 100);
+    }
+
+    // Weight-Aware CSS font-family resolver: ensures 100 Thin, 200 ExtraLight, 300 Light, 500 Medium, 600 SemiBold, 800-900 Black
+    // ALWAYS render true distinct stroke weights on Windows/Mac/Linux (never silently stuck at Arial 400!)
+    function getFontCssFamily(key, weightNum = 400) {
+      const w = normalizeFontWeight(weightNum);
+      const isNonStandardWeight = (w !== 400 && w !== 700);
+
+      // On Windows, system fonts (Arial, Times New Roman, Georgia, Verdana, Tahoma, Courier New) lack 100/200/300/500/600/800/900 faces.
+      // When a Light/Thin/Medium/SemiBold/ExtraBold weight is active, prioritize preloaded multi-weight matching webfonts!
+      if (isNonStandardWeight) {
+        const serifKeys = ['TimesRoman', 'Georgia', 'Cambria', 'Palatino', 'Baskerville'];
+        const sansKeys = ['Arial', 'Helvetica', 'Verdana', 'Tahoma', 'Trebuchet MS'];
+        const monoKeys = ['Courier', 'Consolas'];
+        if (key === 'Calibri' && w <= 300) return '"Calibri Light", "Inter", "Roboto", Calibri, sans-serif';
+        if (key === 'Calibri') return '"Inter", Calibri, "Segoe UI", sans-serif';
+        if (sansKeys.includes(key)) return '"Inter", "Roboto", "Helvetica Neue", Helvetica, Arial, sans-serif';
+        if (serifKeys.includes(key)) return '"Merriweather", "EB Garamond", Georgia, "Times New Roman", serif';
+        if (monoKeys.includes(key)) return '"JetBrains Mono", Consolas, "Courier New", monospace';
+      }
+
       const map = {
         // Serif
-        'TimesRoman': '"Times New Roman", Times, "Liberation Serif", serif',
-        'Georgia': 'Georgia, "Times New Roman", serif',
+        'TimesRoman': '"Times New Roman", Times, "EB Garamond", serif',
+        'Georgia': 'Georgia, "Merriweather", "Times New Roman", serif',
         'Garamond': '"EB Garamond", Garamond, "Times New Roman", serif',
-        'Merriweather': 'Merriweather, Georgia, serif',
-        'Cambria': 'Cambria, Georgia, serif',
-        'Palatino': '"Palatino Linotype", Palatino, "Book Antiqua", serif',
-        'Baskerville': 'Baskerville, "Baskerville Old Face", serif',
+        'Merriweather': '"Merriweather", Georgia, serif',
+        'Cambria': 'Cambria, "Merriweather", Georgia, serif',
+        'Palatino': '"Palatino Linotype", Palatino, "EB Garamond", serif',
+        'Baskerville': 'Baskerville, "EB Garamond", serif',
 
-        // Sans-Serif (Inter / Roboto fallbacks ensure 100 Thin, 200 ExtraLight, 300 Light, 500 Medium, 600 SemiBold render faithfully on Windows!)
-        'Calibri': 'Calibri, Inter, "Segoe UI", Arial, sans-serif',
-        'Arial': '"Helvetica Neue", Inter, Roboto, Arial, Helvetica, sans-serif',
-        'Helvetica': '"Helvetica Neue", Inter, Roboto, Helvetica, Arial, sans-serif',
-        'Inter': 'Inter, "Helvetica Neue", -apple-system, BlinkMacSystemFont, Roboto, sans-serif',
-        'Roboto': 'Roboto, "Helvetica Neue", Inter, Helvetica, Arial, sans-serif',
-        'Open Sans': '"Open Sans", Inter, Helvetica, Arial, sans-serif',
-        'Lato': 'Lato, Inter, Helvetica, Arial, sans-serif',
-        'Montserrat': 'Montserrat, Inter, Helvetica, Arial, sans-serif',
-        'Plus Jakarta Sans': '"Plus Jakarta Sans", Inter, Helvetica, Arial, sans-serif',
-        'Trebuchet MS': '"Trebuchet MS", Inter, sans-serif',
-        'Verdana': 'Verdana, Inter, sans-serif',
-        'Tahoma': 'Tahoma, Inter, sans-serif',
+        // Sans-Serif
+        'Calibri': 'Calibri, "Inter", "Segoe UI", Arial, sans-serif',
+        'Arial': 'Arial, "Inter", Helvetica, sans-serif',
+        'Helvetica': '"Helvetica Neue", "Inter", "Roboto", Helvetica, Arial, sans-serif',
+        'Inter': '"Inter", "Helvetica Neue", -apple-system, BlinkMacSystemFont, Roboto, sans-serif',
+        'Roboto': '"Roboto", "Inter", Helvetica, Arial, sans-serif',
+        'Open Sans': '"Open Sans", "Inter", Helvetica, Arial, sans-serif',
+        'Lato': '"Lato", "Inter", Helvetica, Arial, sans-serif',
+        'Montserrat': '"Montserrat", "Inter", Helvetica, Arial, sans-serif',
+        'Plus Jakarta Sans': '"Plus Jakarta Sans", "Inter", Helvetica, Arial, sans-serif',
+        'Trebuchet MS': '"Trebuchet MS", "Inter", sans-serif',
+        'Verdana': 'Verdana, "Inter", sans-serif',
+        'Tahoma': 'Tahoma, "Inter", sans-serif',
 
         // Monospace
         'Courier': '"Courier New", Courier, "JetBrains Mono", monospace',
@@ -3357,7 +3397,7 @@
         'Great Vibes': '"Great Vibes", cursive',
         'Pacifico': 'Pacifico, cursive'
       };
-      return map[key] || (key ? `"${key}", Inter, sans-serif` : '"Helvetica Neue", Inter, Helvetica, Arial, sans-serif');
+      return map[key] || (key ? `"${key}", "Inter", sans-serif` : '"Inter", "Helvetica Neue", Helvetica, Arial, sans-serif');
     }
 
     // Detects exact numeric CSS font weight (100-900) from raw PDF font name
@@ -3406,7 +3446,11 @@
       const cardStyle = document.getElementById('wemDetectedStyleDisplay');
       if (cardStyle) cardStyle.textContent = getWeightLabel(wNum) + (isItalic ? ' Italic' : '');
       const input = document.getElementById('wemNewTextInput');
-      if (input) input.style.fontWeight = String(wNum);
+      const fam = document.getElementById('wemFontFamily')?.value || 'Helvetica';
+      if (input) {
+        input.style.fontFamily = getFontCssFamily(fam, wNum);
+        input.style.fontWeight = String(wNum);
+      }
     }
 
     function onPropFontWeightChange(val) {
@@ -3428,7 +3472,7 @@
         const c = document.createElement('canvas');
         const ctx = c.getContext('2d');
         const testSz = 100;
-        ctx.font = `${fontStyle === 'italic' ? 'italic ' : ''}${fontWeight || 400} ${testSz}px ${getFontCssFamily(fontFamily)}`;
+        ctx.font = `${fontStyle === 'italic' ? 'italic ' : ''}${fontWeight || 400} ${testSz}px ${getFontCssFamily(fontFamily, fontWeight || 400)}`;
         const m = ctx.measureText('Hpgy');
         if (m.fontBoundingBoxAscent !== undefined && m.fontBoundingBoxDescent !== undefined) {
           const totalBox = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
@@ -3868,8 +3912,8 @@
       // Sort by luminance (darkest core ink strokes first)
       inkPixels.sort((a, b) => a.lum - b.lum);
 
-      // Average top 20% darkest core ink pixels to bypass anti-aliasing edge blend
-      const sampleCount = Math.max(1, Math.floor(inkPixels.length * 0.20));
+      // Sample only the darkest 6% core ink pixels (prevents anti-aliased edges on 1px Light strokes from washing black into gray!)
+      const sampleCount = Math.max(2, Math.min(inkPixels.length, Math.ceil(inkPixels.length * 0.06)));
       let sumR = 0, sumG = 0, sumB = 0;
       for (let i = 0; i < sampleCount; i++) {
         sumR += inkPixels[i].r;
@@ -3882,9 +3926,11 @@
 
       // Eliminate ClearType subpixel blue/red color fringes on neutral black/gray text!
       const chroma = Math.max(avgR, avgG, avgB) - Math.min(avgR, avgG, avgB);
-      if (chroma < 32) {
+      if (chroma < 36) {
         const neutralLum = Math.round(0.299 * avgR + 0.587 * avgG + 0.114 * avgB);
-        if (neutralLum < 22) return '#000000';
+        // Thin/small 1x black strokes anti-alias slightly brighter at their center; snap dark neutral strokes to crisp black/charcoal
+        if (neutralLum < 45 || (h < 20 && neutralLum < 72)) return '#000000';
+        if (h < 20 && neutralLum < 96) return '#1f1f1f';
         avgR = avgG = avgB = neutralLum;
       }
 
@@ -4276,6 +4322,7 @@
       let minX = w, maxX = -1, minY = h, maxY = -1;
       let totalDarkness = 0;
       let inkCount = 0;
+      const darkVals = [];
 
       for (let py = 0; py < h; py++) {
         for (let px = 0; px < w; px++) {
@@ -4286,6 +4333,7 @@
           if (diff > thresh) {
             const normDark = Math.min(1, diff / Math.max(bgLum, 1));
             totalDarkness += normDark;
+            darkVals.push(normDark);
             inkCount++;
             if (px < minX) minX = px;
             if (px > maxX) maxX = px;
@@ -4299,8 +4347,12 @@
 
       const inkW = maxX - minX + 1;
       const inkH = maxY - minY + 1;
-      // Continuous sub-pixel darkness per bounding-box pixel (works accurately even on 1px Light/Thin strokes!)
-      const inkMass = totalDarkness / (inkW * inkH);
+      // 95th-percentile peak ink darkness decouples ink COLOR (gray vs black) from stroke THICKNESS!
+      darkVals.sort((a, b) => a - b);
+      const peakDarkness = Math.max(0.20, darkVals[Math.floor(darkVals.length * 0.95)] || 1);
+      // Continuous color-independent stroke mass per bounding-box pixel
+      const inkMass = totalDarkness / (peakDarkness * inkW * inkH);
+      const rawInkMass = totalDarkness / (inkW * inkH);
 
       // Measure italic slant: compare weighted horizontal centroid of top 30% rows vs bottom 30% rows
       const topCut = minY + Math.max(1, Math.floor(inkH * 0.32));
@@ -4319,7 +4371,7 @@
       }
       const slantShift = (topW > 0 && botW > 0) ? ((topSumX / topW) - (botSumX / botW)) / Math.max(1, inkH) : 0;
 
-      return { inkW, inkH, inkMass, totalDarkness, inkCount, bgLum, minX, maxX, minY, maxY, slantShift };
+      return { inkW, inkH, inkMass, rawInkMass, peakDarkness, totalDarkness, inkCount, bgLum, minX, maxX, minY, maxY, slantShift };
     }
 
     function measureRenderedWordMetrics(text, fontFamily, fontSizePx, fontWeight, isItalic, textColor) {
@@ -4333,8 +4385,9 @@
       const ctx = c.getContext('2d', { willReadFrequently: true });
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = textColor || '#000000';
-      ctx.font = `${isItalic ? 'italic ' : ''}${fontWeight} ${fontSizePx}px ${getFontCssFamily(fontFamily)}`;
+      // Always render in pure black for calibration so thickness comparison is 100% independent of ink color!
+      ctx.fillStyle = '#000000';
+      ctx.font = `${isItalic ? 'italic ' : ''}${fontWeight} ${fontSizePx}px ${getFontCssFamily(fontFamily, fontWeight)}`;
       ctx.textBaseline = 'alphabetic';
       ctx.fillText(text, pad, Math.round(c.height * 0.72));
       const imgData = ctx.getImageData(0, 0, c.width, c.height);
@@ -4415,22 +4468,20 @@
         }
       }
 
-      // 4. Calibrate Exact Font Thickness / Weight (100 Thin -> 900 Black) by continuous sub-pixel Ink Mass!
+      // 4. Calibrate Exact Font Thickness / Weight (100 Thin -> 900 Black) by color-independent normalized Ink Mass!
       let matchedWeight = initialWeight || 400;
       const calPx = calibratedFontSize * currentScale;
-      const candidateWeights = [100, 200, 300, 400, 500, 600, 700, 800];
+      const candidateWeights = [100, 200, 300, 400, 500, 600, 700, 800, 900];
       let bestW = matchedWeight;
       let bestMassErr = Infinity;
 
       for (const w of candidateWeights) {
-        const m = measureRenderedWordMetrics(refText, matchedFamily, calPx, w, matchedItalic, textColor);
+        const m = measureRenderedWordMetrics(refText, matchedFamily, calPx, w, matchedItalic, '#000000');
         if (!m) continue;
-        // Compare both per-pixel ink mass AND total ink darkness normalized by width
+        // Compare color-independent normalized inkMass (works identically for black, dark gray, and light gray text!)
         const massErr = Math.abs(m.inkMass - pdfMetrics.inkMass);
-        const totalErr = Math.abs((m.totalDarkness / Math.max(1, m.inkW)) - (pdfMetrics.totalDarkness / Math.max(1, pdfMetrics.inkW))) / Math.max(1, pdfMetrics.inkH);
-        const combinedErr = massErr * 0.65 + totalErr * 0.35;
-        if (combinedErr < bestMassErr) {
-          bestMassErr = combinedErr;
+        if (massErr < bestMassErr) {
+          bestMassErr = massErr;
           bestW = w;
         }
       }
@@ -4750,8 +4801,9 @@
       if (fontSelect) {
         fontSelect.onchange = () => {
           const chosen = fontSelect.value;
+          const curW = normalizeFontWeight(document.getElementById('wemFontWeight')?.value);
           if (selectedFontNameEl) selectedFontNameEl.textContent = getFontDisplayName(chosen);
-          if (input) input.style.fontFamily = getFontCssFamily(chosen);
+          if (input) input.style.fontFamily = getFontCssFamily(chosen, curW);
         };
       }
 
@@ -4786,7 +4838,7 @@
       if (spInput) spInput.value = curSpacing;
 
       // Live WYSIWYG preview styling directly on the input with high-contrast paper surface
-      input.style.fontFamily = getFontCssFamily(finalFontFamily);
+      input.style.fontFamily = getFontCssFamily(finalFontFamily, finalWeightNum);
       input.style.fontSize = Math.min(24, Math.max(14, finalFontSize * 1.25)) + 'px';
       input.style.fontWeight = String(finalWeightNum);
       input.style.fontStyle = shouldBeItalic ? 'italic' : 'normal';
@@ -5080,7 +5132,7 @@
           el.style.backgroundColor = item.bgColor || 'transparent';
           el.style.color = item.textColor || '#000000';
           el.style.fontSize = scaledFontSize + 'px';
-          el.style.fontFamily = getFontCssFamily(item.fontFamily);
+          el.style.fontFamily = getFontCssFamily(item.fontFamily, weightNum);
           el.style.fontWeight = String(weightNum);
           el.style.fontStyle = fontStyleStr;
           el.style.textDecoration = item.isUnderline ? 'underline' : 'none';
@@ -6075,7 +6127,7 @@
                   const dpiScale = 4;
                   const c = document.createElement('canvas');
                   const ctx = c.getContext('2d');
-                  const fontFam = getFontCssFamily(item.fontFamily);
+                  const fontFam = getFontCssFamily(item.fontFamily, weightNum);
                   const fontStr = `${isI ? 'italic ' : ''}${weightNum} ${sz * dpiScale}px ${fontFam}`;
                   ctx.font = fontStr;
                   const spPx = (item.letterSpacing || 0) * dpiScale;
@@ -6233,8 +6285,8 @@
               ctx.fillStyle = item.bgColor || (item.type === 'blackout' ? '#000000' : '#ffffff');
               ctx.fillRect(x, y, w, h);
             } else if (item.type === 'text') {
-              const fontFam = getFontCssFamily(item.fontFamily);
               const weightNum = normalizeFontWeight(item.fontWeight, item.isBold);
+              const fontFam = getFontCssFamily(item.fontFamily, weightNum);
               const fontS = (item.fontStyle === 'italic' || item.isItalic) ? 'italic ' : '';
               const szPx = (item.fontSize || 14) * 2.0;
               ctx.font = `${fontS}${weightNum} ${szPx}px ${fontFam}`;

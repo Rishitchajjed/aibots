@@ -42,8 +42,8 @@
   <meta property="twitter:description" content="Directly edit words and text in PDF documents, rearrange/delete pages, add signatures, stamps, whiteout redactions, images, and text boxes online. 100% private in-browser tool.">
   <meta property="twitter:image" content="https://www.aibots.co.in/logo.png">
 
-  <!-- Fonts & Libraries -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Caveat:wght@600;700&family=Dancing+Script:wght@700&family=Great+Vibes&family=Pacifico&family=Inter:wght@400;600;700&family=Roboto:wght@400;500;700&family=Open+Sans:wght@400;600;700&family=Lato:wght@400;700&family=Montserrat:wght@500;700;800&family=Merriweather:wght@400;700&family=EB+Garamond:wght@400;600;700&display=swap">
+  <!-- Fonts & Libraries (Full 100-900 Weight Support for Thin/Light/Regular/Medium/Bold/Black Matching) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,700&family=JetBrains+Mono:wght@200;300;400;500;700&family=Caveat:wght@400;600;700&family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Pacifico&family=Inter:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,700&family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,300;1,400;1,700&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,700&family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,300;1,400;1,700&family=Montserrat:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,700&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
 
@@ -1449,6 +1449,17 @@
         </div>
 
         <div class="prop-item" id="propStyleGroup" style="display:none; gap:4px; align-items:center;">
+          <select id="propFontWeight" class="prop-select" style="width:94px; font-weight:600;" title="Font Thickness / Weight (100 Thin to 900 Black)" onchange="onPropFontWeightChange(this.value)">
+            <option value="100">100 Thin</option>
+            <option value="200">200 ExLight</option>
+            <option value="300">300 Light</option>
+            <option value="400" selected>400 Regular</option>
+            <option value="500">500 Medium</option>
+            <option value="600">600 SemiBold</option>
+            <option value="700">700 Bold</option>
+            <option value="800">800 ExBold</option>
+            <option value="900">900 Black</option>
+          </select>
           <button id="propBoldBtn" type="button" class="btn-tool-toggle" onclick="togglePropBold()" title="Toggle Bold">
             <i class="fas fa-bold"></i>
           </button>
@@ -1659,8 +1670,19 @@
               <span id="wemSizeAutoBadge" style="font-size: 0.68rem; font-weight: 800; color: var(--editor-accent); background: rgba(14, 165, 233, 0.12); padding: 2px 6px; border-radius: 999px;">Auto-Matched</span>
             </div>
             <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
-              <input type="number" id="wemFontSize" class="prop-input" value="14" min="6" max="100" step="0.5" style="width: 58px; font-weight: 700;" title="Font Size in points">
-              <button type="button" id="wemBoldBtn" class="font-style-btn" onclick="toggleWemBold()" title="Bold">
+              <input type="number" id="wemFontSize" class="prop-input" value="14" min="6" max="100" step="0.5" style="width: 56px; font-weight: 700;" title="Font Size in points">
+              <select id="wemFontWeight" class="prop-select" style="width: 96px; font-weight: 600;" title="Font Thickness (Thin / Light / Regular / Medium / Bold / Black)" onchange="onWemFontWeightChange(this.value)">
+                <option value="100">100 Thin</option>
+                <option value="200">200 ExLight</option>
+                <option value="300">300 Light</option>
+                <option value="400" selected>400 Regular</option>
+                <option value="500">500 Medium</option>
+                <option value="600">600 SemiBold</option>
+                <option value="700">700 Bold</option>
+                <option value="800">800 ExBold</option>
+                <option value="900">900 Black</option>
+              </select>
+              <button type="button" id="wemBoldBtn" class="font-style-btn" onclick="toggleWemBold()" title="Quick Bold (700)">
                 <i class="fas fa-bold"></i>
               </button>
               <button type="button" id="wemItalicBtn" class="font-style-btn" onclick="toggleWemItalic()" title="Italic">
@@ -3291,7 +3313,7 @@
       if (input) input.style.fontFamily = getFontCssFamily(val);
     }
 
-    // Comprehensive CSS font-family strings with cross-platform fallbacks
+    // Comprehensive CSS font-family strings with full 100-900 weight support
     function getFontCssFamily(key) {
       const map = {
         // Serif
@@ -3303,24 +3325,24 @@
         'Palatino': '"Palatino Linotype", Palatino, "Book Antiqua", serif',
         'Baskerville': 'Baskerville, "Baskerville Old Face", serif',
 
-        // Sans-Serif
-        'Calibri': 'Calibri, Candara, Segoe, "Segoe UI", Optima, Arial, sans-serif',
-        'Arial': 'Arial, "Helvetica Neue", Helvetica, sans-serif',
-        'Helvetica': 'Helvetica, Arial, "Liberation Sans", sans-serif',
-        'Inter': 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        'Roboto': 'Roboto, Helvetica, Arial, sans-serif',
-        'Open Sans': '"Open Sans", Helvetica, Arial, sans-serif',
-        'Lato': 'Lato, Helvetica, Arial, sans-serif',
-        'Montserrat': 'Montserrat, Helvetica, Arial, sans-serif',
-        'Plus Jakarta Sans': '"Plus Jakarta Sans", Helvetica, Arial, sans-serif',
-        'Trebuchet MS': '"Trebuchet MS", "Lucida Sans Unicode", sans-serif',
-        'Verdana': 'Verdana, Geneva, sans-serif',
-        'Tahoma': 'Tahoma, Geneva, sans-serif',
+        // Sans-Serif (Inter / Roboto fallbacks ensure 100 Thin, 200 ExtraLight, 300 Light, 500 Medium, 600 SemiBold render faithfully on Windows!)
+        'Calibri': 'Calibri, Inter, "Segoe UI", Arial, sans-serif',
+        'Arial': '"Helvetica Neue", Inter, Roboto, Arial, Helvetica, sans-serif',
+        'Helvetica': '"Helvetica Neue", Inter, Roboto, Helvetica, Arial, sans-serif',
+        'Inter': 'Inter, "Helvetica Neue", -apple-system, BlinkMacSystemFont, Roboto, sans-serif',
+        'Roboto': 'Roboto, "Helvetica Neue", Inter, Helvetica, Arial, sans-serif',
+        'Open Sans': '"Open Sans", Inter, Helvetica, Arial, sans-serif',
+        'Lato': 'Lato, Inter, Helvetica, Arial, sans-serif',
+        'Montserrat': 'Montserrat, Inter, Helvetica, Arial, sans-serif',
+        'Plus Jakarta Sans': '"Plus Jakarta Sans", Inter, Helvetica, Arial, sans-serif',
+        'Trebuchet MS': '"Trebuchet MS", Inter, sans-serif',
+        'Verdana': 'Verdana, Inter, sans-serif',
+        'Tahoma': 'Tahoma, Inter, sans-serif',
 
         // Monospace
-        'Courier': '"Courier New", Courier, "Liberation Mono", monospace',
+        'Courier': '"Courier New", Courier, "JetBrains Mono", monospace',
         'JetBrains Mono': '"JetBrains Mono", Consolas, "Courier New", monospace',
-        'Consolas': 'Consolas, "Courier New", Courier, monospace',
+        'Consolas': 'Consolas, "JetBrains Mono", "Courier New", monospace',
 
         // Script & Handwriting
         'Caveat': 'Caveat, cursive',
@@ -3328,7 +3350,90 @@
         'Great Vibes': '"Great Vibes", cursive',
         'Pacifico': 'Pacifico, cursive'
       };
-      return map[key] || (key ? `"${key}", sans-serif` : 'Helvetica, Arial, sans-serif');
+      return map[key] || (key ? `"${key}", Inter, sans-serif` : '"Helvetica Neue", Inter, Helvetica, Arial, sans-serif');
+    }
+
+    // Detects exact numeric CSS font weight (100-900) from raw PDF font name
+    function detectFontWeightFromName(rawFont) {
+      if (!rawFont) return null;
+      const fn = rawFont.toLowerCase();
+      if (fn.includes('ultralight') || fn.includes('hairline') || fn.includes('thin') || fn.includes('-100') || fn.includes('100')) return 100;
+      if (fn.includes('extralight') || fn.includes('xlight') || fn.includes('-200') || fn.includes('200')) return 200;
+      if (fn.includes('light') || fn.includes('-lt') || fn.includes(',lt') || fn.includes('-300') || fn.includes('300')) return 300;
+      if (fn.includes('extrabold') || fn.includes('ultrabold') || fn.includes('-800') || fn.includes('800')) return 800;
+      if (fn.includes('black') || fn.includes('heavy') || fn.includes('-900') || fn.includes('900')) return 900;
+      if (fn.includes('semibold') || fn.includes('demibold') || fn.includes('demi') || fn.includes('-600') || fn.includes('600')) return 600;
+      if (fn.includes('medium') || fn.includes('-md') || fn.includes('-500') || fn.includes('500')) return 500;
+      if (fn.includes('bold') || fn.includes('-bd') || fn.includes(',bd') || fn.includes('_bd') || fn.includes('700')) return 700;
+      if (fn.includes('regular') || fn.includes('roman') || fn.includes('normal') || fn.includes('book') || fn.includes('plain') || fn.includes('400')) return 400;
+      return null;
+    }
+
+    function getWeightLabel(w) {
+      const n = parseInt(w, 10) || 400;
+      if (n <= 100) return 'Thin (100)';
+      if (n <= 200) return 'ExtraLight (200)';
+      if (n <= 300) return 'Light (300)';
+      if (n <= 400) return 'Regular (400)';
+      if (n <= 500) return 'Medium (500)';
+      if (n <= 600) return 'SemiBold (600)';
+      if (n <= 700) return 'Bold (700)';
+      if (n <= 800) return 'ExtraBold (800)';
+      return 'Black (900)';
+    }
+
+    function normalizeFontWeight(w, isBoldFallback = false) {
+      if (typeof w === 'number' && w >= 100 && w <= 900) return Math.round(w / 100) * 100;
+      if (w === 'bold') return 700;
+      if (w === 'normal') return 400;
+      const parsed = parseInt(w, 10);
+      if (!isNaN(parsed) && parsed >= 100 && parsed <= 900) return Math.round(parsed / 100) * 100;
+      return isBoldFallback ? 700 : 400;
+    }
+
+    function onWemFontWeightChange(val) {
+      const wNum = normalizeFontWeight(val);
+      const bBtn = document.getElementById('wemBoldBtn');
+      if (bBtn) bBtn.classList.toggle('active', wNum >= 600);
+      const isItalic = document.getElementById('wemItalicBtn')?.classList.contains('active');
+      const cardStyle = document.getElementById('wemDetectedStyleDisplay');
+      if (cardStyle) cardStyle.textContent = getWeightLabel(wNum) + (isItalic ? ' Italic' : '');
+      const input = document.getElementById('wemNewTextInput');
+      if (input) input.style.fontWeight = String(wNum);
+    }
+
+    function onPropFontWeightChange(val) {
+      if (!selectedObject || selectedObject.type !== 'text') return;
+      const wNum = normalizeFontWeight(val);
+      selectedObject.fontWeight = wNum;
+      selectedObject.isBold = wNum >= 600;
+      updatePropStyleButtons();
+      renderActivePage();
+      pushUndoState();
+    }
+
+    // Exact CSS alphabetic baseline ratio helper via Canvas TextMetrics
+    const _baselineRatioCache = {};
+    function getCssBaselineAscentRatio(fontFamily, fontWeight, fontStyle) {
+      const key = `${fontFamily}|${fontWeight}|${fontStyle}`;
+      if (_baselineRatioCache[key]) return _baselineRatioCache[key];
+      try {
+        const c = document.createElement('canvas');
+        const ctx = c.getContext('2d');
+        const testSz = 100;
+        ctx.font = `${fontStyle === 'italic' ? 'italic ' : ''}${fontWeight || 400} ${testSz}px ${getFontCssFamily(fontFamily)}`;
+        const m = ctx.measureText('Hpgy');
+        if (m.fontBoundingBoxAscent !== undefined && m.fontBoundingBoxDescent !== undefined) {
+          const totalBox = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
+          if (totalBox > 0) {
+            // In CSS with line-height: 1, half-leading = (testSz - totalBox)/2
+            const ratio = (m.fontBoundingBoxAscent + (testSz - totalBox) / 2) / testSz;
+            _baselineRatioCache[key] = ratio;
+            return ratio;
+          }
+        }
+      } catch (_) {}
+      return 0.80;
     }
 
     // Maps any of our 24 fonts to the corresponding PDF-Lib standard font with bold/italic variants
@@ -3361,13 +3466,16 @@
       if (btn) {
         btn.classList.toggle('active');
         const isBold = btn.classList.contains('active');
+        const wNum = isBold ? 700 : 400;
+        const wSel = document.getElementById('wemFontWeight');
+        if (wSel) wSel.value = String(wNum);
         const isItalic = document.getElementById('wemItalicBtn')?.classList.contains('active');
         const cardStyle = document.getElementById('wemDetectedStyleDisplay');
         if (cardStyle) {
-          cardStyle.textContent = isBold && isItalic ? 'Bold Italic' : isBold ? 'Bold (Strong)' : isItalic ? 'Italic' : 'Regular (Normal)';
+          cardStyle.textContent = getWeightLabel(wNum) + (isItalic ? ' Italic' : '');
         }
         const input = document.getElementById('wemNewTextInput');
-        if (input) input.style.fontWeight = isBold ? 'bold' : 'normal';
+        if (input) input.style.fontWeight = String(wNum);
       }
     }
 
@@ -3376,10 +3484,11 @@
       if (btn) {
         btn.classList.toggle('active');
         const isItalic = btn.classList.contains('active');
-        const isBold = document.getElementById('wemBoldBtn')?.classList.contains('active');
+        const wSel = document.getElementById('wemFontWeight');
+        const wNum = wSel ? normalizeFontWeight(wSel.value) : (document.getElementById('wemBoldBtn')?.classList.contains('active') ? 700 : 400);
         const cardStyle = document.getElementById('wemDetectedStyleDisplay');
         if (cardStyle) {
-          cardStyle.textContent = isBold && isItalic ? 'Bold Italic' : isBold ? 'Bold (Strong)' : isItalic ? 'Italic' : 'Regular (Normal)';
+          cardStyle.textContent = getWeightLabel(wNum) + (isItalic ? ' Italic' : '');
         }
         const input = document.getElementById('wemNewTextInput');
         if (input) input.style.fontStyle = isItalic ? 'italic' : 'normal';
@@ -3464,10 +3573,11 @@
 
     function togglePropBold() {
       if (!selectedObject || selectedObject.type !== 'text') return;
-      const isCurrentlyBold = selectedObject.fontWeight === 'bold' || selectedObject.isBold;
-      selectedObject.fontWeight = isCurrentlyBold ? 'normal' : 'bold';
-      selectedObject.isBold = !isCurrentlyBold;
-      lastUsedBold = !isCurrentlyBold;
+      const curW = normalizeFontWeight(selectedObject.fontWeight, selectedObject.isBold);
+      const nextW = curW >= 600 ? 400 : 700;
+      selectedObject.fontWeight = nextW;
+      selectedObject.isBold = nextW >= 600;
+      lastUsedBold = nextW >= 600;
       updatePropStyleButtons();
       renderActivePage();
       pushUndoState();
@@ -3493,12 +3603,15 @@
 
     function updatePropStyleButtons() {
       if (!selectedObject || selectedObject.type !== 'text') return;
+      const wNum = normalizeFontWeight(selectedObject.fontWeight, selectedObject.isBold);
       const bBtn = document.getElementById('propBoldBtn');
       const iBtn = document.getElementById('propItalicBtn');
       const uBtn = document.getElementById('propUnderlineBtn');
-      if (bBtn) bBtn.classList.toggle('active', selectedObject.fontWeight === 'bold' || selectedObject.isBold);
+      const wSel = document.getElementById('propFontWeight');
+      if (bBtn) bBtn.classList.toggle('active', wNum >= 600);
       if (iBtn) iBtn.classList.toggle('active', selectedObject.fontStyle === 'italic' || selectedObject.isItalic);
       if (uBtn) uBtn.classList.toggle('active', !!selectedObject.isUnderline);
+      if (wSel) wSel.value = String(wNum);
     }
 
     // Converts RGB components to hex color string
@@ -3575,37 +3688,37 @@
       return rgbToHex(medR, medG, medB);
     }
 
-    // Pixel-tight ink boundary scanner: ensures 100% of ascenders, descenders, serifs & anti-aliased edges are cleanly removed
-    function computeCleanMaskBounds(wordData, leftNeighbor, rightNeighbor, extraPadPt = 1.2) {
-      const chosenHeight = (wordData.detectedHeight && wordData.detectedHeight > 4)
-        ? wordData.detectedHeight
-        : (leftNeighbor && leftNeighbor.pdfH ? leftNeighbor.pdfH : wordData.pdfH);
-      const chosenY = (wordData.detectedY !== undefined)
-        ? wordData.detectedY
-        : (leftNeighbor && leftNeighbor.pdfY !== undefined ? leftNeighbor.pdfY : wordData.pdfY);
+    // Pixel-tight ink boundary scanner: erases 100% of current word's ink while STRICTLY protecting lines above & below and left/right neighbors!
+    function computeCleanMaskBounds(wordData, leftNeighbor, rightNeighbor, extraPadPt = 1.0) {
+      const fSize = wordData.pdfFontSize || wordData.fontSize || 12;
+      const baseY = (wordData.baselineY !== undefined) ? wordData.baselineY : (wordData.pdfY + wordData.pdfH * 0.80);
 
-      let maskX = wordData.pdfX - extraPadPt;
-      let maskW = wordData.pdfW + extraPadPt * 2;
-      let maskY = Math.min(wordData.pdfY, chosenY) - extraPadPt;
-      let maskH = Math.max(wordData.pdfH, chosenHeight) + extraPadPt * 2;
+      // Tight vertical envelope for THIS word's line only (never reaches into line above/below)
+      const lineTopLimit = baseY - fSize * 0.88;
+      const lineBotLimit = baseY + fSize * 0.28;
 
+      let maskX = wordData.pdfX - Math.min(extraPadPt, 1.2);
+      let maskW = wordData.pdfW + Math.min(extraPadPt, 1.2) * 2;
+      let maskY = Math.max(lineTopLimit, wordData.pdfY - Math.min(extraPadPt * 0.5, 0.7));
+      let maskBot = Math.min(lineBotLimit, (wordData.pdfY + wordData.pdfH) + Math.min(extraPadPt * 0.5, 0.7));
+
+      // Scan canvas strictly INSIDE this word's vertical line band to catch any subtle left/right serif or descender edges
       const canvas = document.getElementById('pdfRenderCanvas');
       if (canvas && currentScale > 0) {
         try {
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          const scanPadPx = Math.max(3, Math.round(3.5 * currentScale));
-          const sx = Math.max(0, Math.floor(wordData.pdfX * currentScale - scanPadPx));
-          const sy = Math.max(0, Math.floor(wordData.pdfY * currentScale - scanPadPx));
-          const ex = Math.min(canvas.width, Math.ceil((wordData.pdfX + wordData.pdfW) * currentScale + scanPadPx));
-          const ey = Math.min(canvas.height, Math.ceil((wordData.pdfY + wordData.pdfH) * currentScale + scanPadPx));
+          const padX = Math.max(2, Math.round(2.0 * currentScale));
+          const sx = Math.max(0, Math.floor(wordData.pdfX * currentScale - padX));
+          const sy = Math.max(0, Math.floor(lineTopLimit * currentScale));
+          const ex = Math.min(canvas.width, Math.ceil((wordData.pdfX + wordData.pdfW) * currentScale + padX));
+          const ey = Math.min(canvas.height, Math.ceil(lineBotLimit * currentScale));
           const sw = ex - sx;
           const sh = ey - sy;
 
-          if (sw >= 6 && sh >= 6) {
+          if (sw >= 4 && sh >= 4) {
             const imgData = ctx.getImageData(sx, sy, sw, sh);
             const d = imgData.data;
 
-            // Compute perimeter background luminance
             let bgLumSum = 0, bgN = 0;
             for (let px = 0; px < sw; px++) {
               const iT = px * 4;
@@ -3616,7 +3729,6 @@
             }
             const bgLum = bgN > 0 ? bgLumSum / bgN : 255;
 
-            // Clamp horizontal scan limits so we don't accidentally include neighboring words' ink
             const leftLimitPx = leftNeighbor
               ? Math.max(0, Math.ceil((leftNeighbor.pdfX + leftNeighbor.pdfW + 0.4) * currentScale) - sx)
               : 0;
@@ -3639,30 +3751,52 @@
             }
 
             if (minX <= maxX && minY <= maxY) {
-              const inkX = (sx + minX) / currentScale - extraPadPt;
-              const inkRight = (sx + maxX + 1) / currentScale + extraPadPt;
-              const inkY = (sy + minY) / currentScale - extraPadPt;
-              const inkBottom = (sy + maxY + 1) / currentScale + extraPadPt;
+              const hPad = Math.min(extraPadPt, 1.2);
+              const vPad = Math.min(extraPadPt * 0.45, 0.7);
+              const inkX = (sx + minX) / currentScale - hPad;
+              const inkRight = (sx + maxX + 1) / currentScale + hPad;
+              const inkY = (sy + minY) / currentScale - vPad;
+              const inkBottom = (sy + maxY + 1) / currentScale + vPad;
 
               maskX = Math.min(maskX, inkX);
               maskW = Math.max(maskX + maskW, inkRight) - maskX;
-              maskY = Math.min(maskY, inkY);
-              maskH = Math.max(maskY + maskH, inkBottom) - maskY;
+              maskY = Math.max(lineTopLimit, Math.min(maskY, inkY));
+              maskBot = Math.min(lineBotLimit, Math.max(maskBot, inkBottom));
             }
           }
         } catch (_) {}
       }
 
-      // Hard safeguard: Never clip into neighboring words!
+      // Hard safeguard 1: Never clip into words on the line ABOVE or BELOW!
+      const origPageIdx = pageOrder[activePageIndex];
+      const allPageWords = [...(digitalPageWords[origPageIdx] || []), ...(ocrPageWords[origPageIdx] || [])];
+      for (const other of allPageWords) {
+        if (other === wordData) continue;
+        // Horizontally overlapping with our mask?
+        if (other.pdfX < maskX + maskW && (other.pdfX + other.pdfW) > maskX) {
+          const otherBottom = other.pdfY + other.pdfH;
+          const otherTop = other.pdfY;
+          // Word is strictly ABOVE our word's baseline
+          if (otherBottom <= baseY - fSize * 0.45 && otherBottom > maskY - 0.6) {
+            maskY = Math.max(maskY, otherBottom + 0.5);
+          }
+          // Word is strictly BELOW our word's baseline
+          if (otherTop >= baseY + fSize * 0.1 && otherTop < maskBot + 0.6) {
+            maskBot = Math.min(maskBot, otherTop - 0.5);
+          }
+        }
+      }
+
+      // Hard safeguard 2: Never clip into left or right neighbor words!
       if (leftNeighbor) {
-        const leftEdge = leftNeighbor.pdfX + leftNeighbor.pdfW + 0.25;
+        const leftEdge = leftNeighbor.pdfX + leftNeighbor.pdfW + 0.3;
         if (maskX < leftEdge) {
           maskW -= (leftEdge - maskX);
           maskX = leftEdge;
         }
       }
       if (rightNeighbor) {
-        const rightEdge = rightNeighbor.pdfX - 0.25;
+        const rightEdge = rightNeighbor.pdfX - 0.3;
         if (maskX + maskW > rightEdge) {
           maskW = Math.max(2, rightEdge - maskX);
         }
@@ -3672,7 +3806,7 @@
         x: Math.max(0, maskX),
         y: Math.max(0, maskY),
         w: Math.max(2, maskW),
-        h: Math.max(4, maskH)
+        h: Math.max(4, maskBot - maskY)
       };
     }
 
@@ -3727,21 +3861,24 @@
       // Sort by luminance (darkest core ink strokes first)
       inkPixels.sort((a, b) => a.lum - b.lum);
 
-      // Average top 25% darkest ink pixels to bypass anti-aliasing edge blend
-      const sampleCount = Math.max(1, Math.floor(inkPixels.length * 0.25));
+      // Average top 20% darkest core ink pixels to bypass anti-aliasing edge blend
+      const sampleCount = Math.max(1, Math.floor(inkPixels.length * 0.20));
       let sumR = 0, sumG = 0, sumB = 0;
       for (let i = 0; i < sampleCount; i++) {
         sumR += inkPixels[i].r;
         sumG += inkPixels[i].g;
         sumB += inkPixels[i].b;
       }
-      const avgR = Math.round(sumR / sampleCount);
-      const avgG = Math.round(sumG / sampleCount);
-      const avgB = Math.round(sumB / sampleCount);
+      let avgR = Math.round(sumR / sampleCount);
+      let avgG = Math.round(sumG / sampleCount);
+      let avgB = Math.round(sumB / sampleCount);
 
-      // Dark neutral threshold
-      if (avgR < 28 && avgG < 28 && avgB < 28) {
-        return '#000000';
+      // Eliminate ClearType subpixel blue/red color fringes on neutral black/gray text!
+      const chroma = Math.max(avgR, avgG, avgB) - Math.min(avgR, avgG, avgB);
+      if (chroma < 32) {
+        const neutralLum = Math.round(0.299 * avgR + 0.587 * avgG + 0.114 * avgB);
+        if (neutralLum < 22) return '#000000';
+        avgR = avgG = avgB = neutralLum;
       }
 
       const toHex = (n) => n.toString(16).padStart(2, '0');
@@ -4041,13 +4178,27 @@
 
       const footFlareRatio = (botRowWidth / Math.max(1, midRowWidth));
 
-      // 5. Bold Classification (Accurately distinguishes Regular vs Bold across small and large sizes)
+      // 5. Continuous Numeric Weight Classification (100 Thin -> 900 Black)
       const stemToHeightRatio = medStem / Math.max(1, inkH);
-      // Small/medium text (inkH <= 16): regular stem is 1 - 2px (ratio 0.08 - 0.13), bold stem is >= 2.4px (ratio >= 0.165)
-      // Large text (inkH > 16, e.g. 20-24pt headers like "Wells"): regular stem is ~2.0 - 2.8px, bold stem is >= 3.2px (ratio >= 0.14)
-      const isBold = (inkH > 16 && medStem >= 3.2 && stemToHeightRatio >= 0.14) ||
-                     (stemToHeightRatio >= 0.175 && medStem >= 2.3) ||
-                     (stemToHeightRatio >= 0.155 && inkDensity >= 0.35 && medStem >= 2.2);
+      let detectedWeight = 400;
+      if (stemToHeightRatio < 0.065 && inkDensity < 0.20) {
+        detectedWeight = 100; // UltraLight / Thin (e.g. large display light headings)
+      } else if (stemToHeightRatio < 0.088 && inkDensity < 0.24) {
+        detectedWeight = 200; // ExtraLight
+      } else if (stemToHeightRatio < 0.118 && inkDensity < 0.28) {
+        detectedWeight = 300; // Light (e.g. Helvetica Neue Light body text)
+      } else if (stemToHeightRatio < 0.145) {
+        detectedWeight = 400; // Regular
+      } else if (stemToHeightRatio < 0.165) {
+        detectedWeight = 500; // Medium
+      } else if (stemToHeightRatio < 0.185) {
+        detectedWeight = 600; // SemiBold
+      } else if (stemToHeightRatio < 0.22) {
+        detectedWeight = 700; // Bold
+      } else {
+        detectedWeight = 800; // ExtraBold / Black
+      }
+      const isBold = detectedWeight >= 600;
 
       // 6. Serif vs Sans-Serif Classification
       const isSerif = (contrastRatio >= 1.55 || (footFlareRatio > 1.25 && contrastRatio >= 1.35));
@@ -4084,6 +4235,7 @@
 
       return {
         matchedFamily,
+        detectedWeight,
         isBold,
         contrastRatio,
         inkDensity,
@@ -4237,57 +4389,55 @@
       }
 
       // ---------------------------------------------------------------------
-      // 3. ACCURATE BOLD DETECTION (Whether it is Bold or Not)
-      // Combines Font Name Indicators + Visual Canvas Pixel Stroke Measurement!
+      // 3. CONTINUOUS FONT THICKNESS / WEIGHT DETECTION (100 Thin -> 900 Black)
+      // Combines Embedded PDF Font Weight Names + Visual Canvas Pixel Stroke Thickness!
       // ---------------------------------------------------------------------
-      let isBold = false;
-      let weightExplanation = 'Regular (Normal)';
+      const selfNameWeight = detectFontWeightFromName(wordData.rawFontName);
+      const leftNameWeight = leftNeighbor ? detectFontWeightFromName(leftNeighbor.rawFontName) : null;
+      const wordVisualWeight = glyphRes ? glyphRes.detectedWeight : null;
+      const leftVisualWeight = leftGlyphRes ? leftGlyphRes.detectedWeight : null;
 
-      const selfFontIsBold = isFontNameBold(wordData.rawFontName);
-      const leftFontIsBold = leftNeighbor ? isFontNameBold(leftNeighbor.rawFontName) : null;
-      const wordVisualBold = glyphRes ? glyphRes.isBold : false;
-      const leftVisualBold = leftGlyphRes ? leftGlyphRes.isBold : false;
+      let fontWeight = 400;
+      let weightExplanation = 'Regular (400)';
 
-      if (selfFontIsBold) {
-        isBold = true;
-        weightExplanation = 'Embedded Bold Font';
-      } else if (wordVisualBold) {
-        // Physical canvas stroke width proves this word was rendered with bold weight!
-        isBold = true;
-        weightExplanation = 'Visual Bold Stroke (Detected)';
-      } else if (leftNeighbor && (leftFontIsBold || leftVisualBold || leftNeighbor.isBold)) {
-        isBold = true;
-        weightExplanation = `Inherited Bold from Prev ("${leftNeighbor.word}")`;
-      } else if (wordData.isBold && !wordData.isOcrWord) {
-        isBold = true;
-        weightExplanation = 'Original Bold';
-      } else {
-        isBold = false;
-        weightExplanation = 'Regular (Normal)';
+      if (selfNameWeight !== null) {
+        fontWeight = selfNameWeight;
+        weightExplanation = `Embedded ${getWeightLabel(fontWeight)}`;
+      } else if (leftNameWeight !== null) {
+        fontWeight = leftNameWeight;
+        weightExplanation = `Matched Prev ${getWeightLabel(fontWeight)}`;
+      } else if (wordVisualWeight !== null) {
+        fontWeight = wordVisualWeight;
+        weightExplanation = `Visual Stroke ${getWeightLabel(fontWeight)}`;
+      } else if (leftVisualWeight !== null) {
+        fontWeight = leftVisualWeight;
+        weightExplanation = `Prev Visual ${getWeightLabel(fontWeight)}`;
+      } else if (wordData.fontWeight) {
+        fontWeight = normalizeFontWeight(wordData.fontWeight, wordData.isBold);
+        weightExplanation = getWeightLabel(fontWeight);
       }
+      const isBold = fontWeight >= 600;
 
       // ---------------------------------------------------------------------
       // 4. INK COLOR DETECTION (Match previous character or word from canvas)
       // ---------------------------------------------------------------------
       let textColor = '#000000';
-      if (leftNeighbor) {
-        const leftColor = sampleWordInkColor(leftNeighbor.screenX, leftNeighbor.screenY, leftNeighbor.screenW, leftNeighbor.screenH);
-        if (leftColor) textColor = leftColor;
-      } else {
-        const selfColor = sampleWordInkColor(wordData.screenX, wordData.screenY, wordData.screenW, wordData.screenH);
-        if (selfColor) textColor = selfColor;
-      }
+      const selfColor = sampleWordInkColor(wordData.screenX, wordData.screenY, wordData.screenW, wordData.screenH);
+      const leftColor = leftNeighbor ? sampleWordInkColor(leftNeighbor.screenX, leftNeighbor.screenY, leftNeighbor.screenW, leftNeighbor.screenH) : null;
+      if (selfColor) textColor = selfColor;
+      else if (leftColor) textColor = leftColor;
       wordData.textColor = textColor;
 
       const isItalic = isFontNameItalic(wordData.rawFontName) || (leftNeighbor && isFontNameItalic(leftNeighbor.rawFontName)) || !!wordData.isItalic;
 
-      const contextExplanation = `Font: ${fontFamily} | Size: ${fontSize} pt | Weight: ${isBold ? 'Bold' : 'Regular'}${isItalic ? ' Italic' : ''}`;
+      const contextExplanation = `Font: ${fontFamily} | Size: ${fontSize} pt | Weight: ${getWeightLabel(fontWeight)}${isItalic ? ' Italic' : ''}`;
 
       return {
         fontFamily,
         fontDisplayName: getFontDisplayName(fontFamily),
         fontSource,
         confidence: fontConfidence,
+        fontWeight,
         isBold,
         isItalic,
         fontSize,
@@ -4340,25 +4490,30 @@
       const detHeightSub = document.getElementById('wemDetectedHeightSub');
       if (detHeightSub) detHeightSub.textContent = detected.sizeExplanation || `Line: ${detected.detectedHeight} pt`;
 
-      // Smart Bold Detection: Canvas pixel stroke & neighbor analysis override digital un-bolded defaults
-      const shouldBeBold = (wordData.isAnnotation && wordData.annotationObj)
-        ? (wordData.fontWeight === 'bold' || !!wordData.isBold)
-        : (detected.isBold || wordData.fontWeight === 'bold' || !!wordData.isBold);
+      // Continuous Numeric Font Weight (100 Thin -> 900 Black)
+      const finalWeightNum = (wordData.isAnnotation && wordData.annotationObj)
+        ? normalizeFontWeight(wordData.annotationObj.fontWeight, wordData.annotationObj.isBold)
+        : normalizeFontWeight(detected.fontWeight, detected.isBold || wordData.isBold);
 
+      const shouldBeBold = finalWeightNum >= 600;
       const shouldBeItalic = (wordData.isAnnotation && wordData.annotationObj)
         ? (wordData.fontStyle === 'italic' || !!wordData.isItalic)
         : (detected.isItalic || wordData.fontStyle === 'italic' || !!wordData.isItalic);
 
+      wordData.fontWeight = finalWeightNum;
       wordData.isBold = shouldBeBold;
       wordData.isItalic = shouldBeItalic;
 
       const detStyleDisplay = document.getElementById('wemDetectedStyleDisplay');
       if (detStyleDisplay) {
-        detStyleDisplay.textContent = shouldBeBold && shouldBeItalic ? 'Bold Italic' : shouldBeBold ? 'Bold (Strong)' : shouldBeItalic ? 'Italic' : 'Regular (Normal)';
+        detStyleDisplay.textContent = getWeightLabel(finalWeightNum) + (shouldBeItalic ? ' Italic' : '');
       }
 
+      const wemWeightSel = document.getElementById('wemFontWeight');
+      if (wemWeightSel) wemWeightSel.value = String(finalWeightNum);
+
       const detCatSub = document.getElementById('wemDetectedCatSub');
-      if (detCatSub) detCatSub.textContent = detected.weightExplanation || (shouldBeBold ? 'Matched Bold' : 'Matched Regular');
+      if (detCatSub) detCatSub.textContent = detected.weightExplanation || getWeightLabel(finalWeightNum);
 
       const confBadge = document.getElementById('wemMatchConfidenceBadge');
       if (confBadge) {
@@ -4419,7 +4574,7 @@
       // Live WYSIWYG preview styling directly on the input with high-contrast paper surface
       input.style.fontFamily = getFontCssFamily(finalFontFamily);
       input.style.fontSize = Math.min(24, Math.max(14, finalFontSize * 1.25)) + 'px';
-      input.style.fontWeight = shouldBeBold ? 'bold' : 'normal';
+      input.style.fontWeight = String(finalWeightNum);
       input.style.fontStyle = shouldBeItalic ? 'italic' : 'normal';
       input.style.textDecoration = isUnder ? 'underline' : 'none';
       input.style.letterSpacing = curSpacing + 'px';
@@ -4505,7 +4660,8 @@
       const maskColor = document.getElementById('wemMaskColor').value || '#ffffff';
       const fontFamily = document.getElementById('wemFontFamily').value || docPrimaryFont || 'Arial';
       const fontSize = parseFloat(document.getElementById('wemFontSize').value) || 14;
-      const isBold = document.getElementById('wemBoldBtn').classList.contains('active');
+      const fontWeightNum = normalizeFontWeight(document.getElementById('wemFontWeight')?.value, document.getElementById('wemBoldBtn').classList.contains('active'));
+      const isBold = fontWeightNum >= 600;
       const isItalic = document.getElementById('wemItalicBtn').classList.contains('active');
       const isUnderline = document.getElementById('wemUnderlineBtn')?.classList.contains('active') || false;
       const letterSpacing = parseFloat(document.getElementById('wemLetterSpacing')?.value) || 0;
@@ -4521,7 +4677,7 @@
         item.textColor = textColor;
         item.fontFamily = fontFamily;
         item.fontSize = fontSize;
-        item.fontWeight = isBold ? 'bold' : 'normal';
+        item.fontWeight = fontWeightNum;
         item.fontStyle = isItalic ? 'italic' : 'normal';
         item.isBold = isBold;
         item.isItalic = isItalic;
@@ -4533,7 +4689,7 @@
 
         // Measure accurate rendered width
         const mc = document.createElement('canvas').getContext('2d');
-        mc.font = `${isItalic ? 'italic ' : ''}${isBold ? 'bold ' : ''}${fontSize}px ${getFontCssFamily(fontFamily)}`;
+        mc.font = `${isItalic ? 'italic ' : ''}${fontWeightNum} ${fontSize}px ${getFontCssFamily(fontFamily)}`;
         const measuredW = mc.measureText(newText).width + Math.max(0, newText.length - 1) * letterSpacing;
         item.w = Math.max(12, measuredW + 4);
 
@@ -4550,6 +4706,7 @@
         showToast(`Text updated: "${newText}"`, 'fa-check');
       } else {
         commitWordReplacement(activeWordEditData, newText, textColor, maskColor, fontFamily, fontSize, isBold, isItalic, {
+          fontWeight: fontWeightNum,
           isUnderline,
           letterSpacing,
           autoFit,
@@ -4579,6 +4736,7 @@
       if (!pageAnnotations[origPageIdx]) pageAnnotations[origPageIdx] = [];
 
       const {
+        fontWeight: optFontWeight = null,
         isUnderline = false,
         letterSpacing = 0,
         autoFit = true,
@@ -4586,6 +4744,7 @@
         offsetX = 0,
         offsetY = 0
       } = opts;
+      const finalWeightNum = normalizeFontWeight(optFontWeight, isBold);
 
       // Allow style/color/position updates even if text string is identical!
       const leftNeighbor = wordData.leftNeighbor;
@@ -4658,9 +4817,9 @@
           text: newText,
           fontSize: finalFontSize,
           fontFamily: fontFamily,
-          fontWeight: isBold ? 'bold' : 'normal',
+          fontWeight: finalWeightNum,
           fontStyle: isItalic ? 'italic' : 'normal',
-          isBold: isBold,
+          isBold: finalWeightNum >= 600,
           isItalic: isItalic,
           isUnderline: isUnderline,
           letterSpacing: finalLetterSpacing,
@@ -4702,28 +4861,32 @@
           el.style.backgroundColor = item.bgColor || (item.type === 'blackout' ? '#000000' : '#ffffff');
         } else if (item.type === 'text') {
           const scaledFontSize = (item.fontSize || 14) * currentScale;
+          const weightNum = normalizeFontWeight(item.fontWeight, item.isBold);
+          const fontStyleStr = (item.fontStyle === 'italic' || item.isItalic) ? 'italic' : 'normal';
           el.style.backgroundColor = item.bgColor || 'transparent';
           el.style.color = item.textColor || '#000000';
           el.style.fontSize = scaledFontSize + 'px';
           el.style.fontFamily = getFontCssFamily(item.fontFamily);
-          el.style.fontWeight = (item.fontWeight === 'bold' || item.isBold) ? 'bold' : 'normal';
-          el.style.fontStyle = (item.fontStyle === 'italic' || item.isItalic) ? 'italic' : 'normal';
+          el.style.fontWeight = String(weightNum);
+          el.style.fontStyle = fontStyleStr;
           el.style.textDecoration = item.isUnderline ? 'underline' : 'none';
           el.style.letterSpacing = item.letterSpacing ? (item.letterSpacing * currentScale) + 'px' : 'normal';
-          el.style.display = 'flex';
-          el.style.alignItems = 'flex-end';
-          // Sync visual baseline cleanly with PDF export baseline
-          if (item.baselineY !== undefined) {
-            const boxBottomPx = (item.y + item.h) * currentScale;
-            const basePx = item.baselineY * currentScale;
-            const bottomPad = Math.max(0, boxBottomPx - basePx);
-            el.style.paddingBottom = bottomPad + 'px';
-            el.style.lineHeight = '0.88';
-          } else {
-            el.style.alignItems = 'center';
-            el.style.lineHeight = '1';
-          }
+          el.style.lineHeight = '1';
           el.style.whiteSpace = 'nowrap';
+          el.style.overflow = 'visible';
+
+          // Exact sub-pixel alphabetic baseline alignment using Canvas TextMetrics!
+          if (item.baselineY !== undefined) {
+            const ascentRatio = getCssBaselineAscentRatio(item.fontFamily, weightNum, fontStyleStr);
+            const exactTopPx = (item.baselineY * currentScale) - (scaledFontSize * ascentRatio);
+            el.style.top = exactTopPx + 'px';
+            el.style.height = Math.max(scaledFontSize * 1.12, item.h * currentScale) + 'px';
+            el.style.display = 'block';
+          } else {
+            el.style.display = 'flex';
+            el.style.alignItems = 'center';
+          }
+
           el.textContent = item.text || '';
           el.title = "Double-click to edit text (Arrow keys nudge 0.5pt)";
 
@@ -5680,16 +5843,73 @@
                 opacity: item.opacity !== undefined ? item.opacity : 1.0
               });
             } else if (item.type === 'text') {
-              const isB = (item.fontWeight === 'bold' || item.isBold);
+              const weightNum = normalizeFontWeight(item.fontWeight, item.isBold);
+              const isB = weightNum >= 600;
               const isI = (item.fontStyle === 'italic' || item.isItalic);
-              const font = getStandardPdfLibFont(item.fontFamily, isB, isI, pdfLibFontMap);
-
-              const [r, g, b] = parseColorToRgb(item.textColor || '#000000');
               const cleanText = sanitizeForPdfLib(item.text || '');
               const sz = Math.max(6, item.fontSize || 12);
               const drawBaselineY = (item.baselineY !== undefined)
                 ? (pHeight - item.baselineY)
                 : (yPdf + (hPdf * 0.18));
+
+              // If the user matched a Light/Thin/Medium/SemiBold/Black weight (not 400 or 700),
+              // render an ultra-crisp 4x Retina transparent glyph stamp so the exact thickness & font match 100% in the PDF!
+              const needsExactWeightGlyph = (weightNum !== 400 && weightNum !== 700) && cleanText.length > 0;
+
+              if (needsExactWeightGlyph) {
+                try {
+                  const dpiScale = 4;
+                  const c = document.createElement('canvas');
+                  const ctx = c.getContext('2d');
+                  const fontFam = getFontCssFamily(item.fontFamily);
+                  const fontStr = `${isI ? 'italic ' : ''}${weightNum} ${sz * dpiScale}px ${fontFam}`;
+                  ctx.font = fontStr;
+                  const spPx = (item.letterSpacing || 0) * dpiScale;
+                  const textWpx = ctx.measureText(cleanText).width + Math.max(0, cleanText.length - 1) * spPx;
+                  const padPx = Math.ceil(sz * dpiScale * 0.4);
+                  const ascentPx = Math.ceil(sz * dpiScale * 1.05);
+                  const descentPx = Math.ceil(sz * dpiScale * 0.40);
+                  c.width = Math.max(8, Math.ceil(textWpx + padPx * 2));
+                  c.height = ascentPx + descentPx;
+
+                  ctx.font = fontStr;
+                  ctx.fillStyle = item.textColor || '#000000';
+                  ctx.textBaseline = 'alphabetic';
+                  if (Math.abs(spPx) > 0.2) {
+                    let cx = padPx;
+                    for (const ch of cleanText) {
+                      ctx.fillText(ch, cx, ascentPx);
+                      cx += ctx.measureText(ch).width + spPx;
+                    }
+                  } else {
+                    ctx.fillText(cleanText, padPx, ascentPx);
+                  }
+                  if (item.isUnderline) {
+                    ctx.strokeStyle = item.textColor || '#000000';
+                    ctx.lineWidth = Math.max(1.5, sz * dpiScale * 0.06);
+                    ctx.beginPath();
+                    ctx.moveTo(padPx, ascentPx + sz * dpiScale * 0.12);
+                    ctx.lineTo(padPx + textWpx, ascentPx + sz * dpiScale * 0.12);
+                    ctx.stroke();
+                  }
+
+                  const pngBytes = dataUrlToBytes(c.toDataURL('image/png'));
+                  const embeddedPng = await outDoc.embedPng(pngBytes);
+                  pageObj.drawImage(embeddedPng, {
+                    x: xPdf - (padPx / dpiScale),
+                    y: drawBaselineY - (descentPx / dpiScale),
+                    width: c.width / dpiScale,
+                    height: c.height / dpiScale,
+                    opacity: item.opacity !== undefined ? item.opacity : 1.0
+                  });
+                  continue;
+                } catch (glyphErr) {
+                  console.warn("Exact weight glyph fallback to vector:", glyphErr);
+                }
+              }
+
+              const font = getStandardPdfLibFont(item.fontFamily, isB, isI, pdfLibFontMap);
+              const [r, g, b] = parseColorToRgb(item.textColor || '#000000');
 
               try {
                 if (item.letterSpacing && Math.abs(item.letterSpacing) > 0.05) {
@@ -5800,10 +6020,10 @@
               ctx.fillRect(x, y, w, h);
             } else if (item.type === 'text') {
               const fontFam = getFontCssFamily(item.fontFamily);
-              const fontW = (item.fontWeight === 'bold' || item.isBold) ? 'bold ' : '';
+              const weightNum = normalizeFontWeight(item.fontWeight, item.isBold);
               const fontS = (item.fontStyle === 'italic' || item.isItalic) ? 'italic ' : '';
               const szPx = (item.fontSize || 14) * 2.0;
-              ctx.font = `${fontS}${fontW}${szPx}px ${fontFam}`;
+              ctx.font = `${fontS}${weightNum} ${szPx}px ${fontFam}`;
               ctx.fillStyle = item.textColor || '#000000';
               ctx.globalAlpha = item.opacity !== undefined ? item.opacity : 1.0;
 

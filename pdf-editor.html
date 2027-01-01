@@ -43,7 +43,7 @@
   <meta property="twitter:image" content="https://www.aibots.co.in/logo.png">
 
   <!-- Fonts & Libraries (Full 100-900 Weight Support for Thin/Light/Regular/Medium/Bold/Black Matching) -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,700&family=JetBrains+Mono:wght@200;300;400;500;700&family=Caveat:wght@400;600;700&family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Pacifico&family=Inter:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,700&family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,300;1,400;1,700&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,700&family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,300;1,400;1,700&family=Montserrat:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,700&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200;0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,700&family=JetBrains+Mono:wght@200;300;400;500;700&family=Caveat:wght@400;600;700&family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Pacifico&family=Inter:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,700&family=Roboto:ital,wght@0,100;0,300;0,400;0,500;0,700;0,900;1,100;1,300;1,400;1,700&family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400;1,700&family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,300;1,400;1,700&family=Montserrat:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,700&family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="css/theme.css">
 
@@ -2108,7 +2108,8 @@
     let scannedPages = new Set(); // Track pages that contain pure scans / images
     let isOcrRunning = false;
     let pdfDocumentEmbeddedFonts = []; // BaseFont names embedded in the PDF document
-    let pdfFontResourceMap = {};       // Mapping of resource names (e.g. F1) to BaseFont names
+    let pdfFontResourceMap = {};       // Mapping of resource names (e.g. F1, F1.0) to BaseFont names
+    let pdfFontDescriptorMap = {};     // Mapping of clean lowercase FontName -> { stemV, italicAngle, capHeight, fontWeight }
     let docPrimaryFont = null;         // Dominant document font family detected from embedded fonts (e.g. Calibri, Arial, Georgia)
 
     // Signature Pad State
@@ -2565,7 +2566,7 @@
 
         if (hasTextItems) {
           scannedPages.delete(origPageIdx);
-          renderWordBoxes(textContent, viewport, textLayer, origPageIdx);
+          renderWordBoxes(textContent, viewport, textLayer, origPageIdx, page);
           if (activeTool === 'edit-text') resetStandardModeBanner();
         } else {
           scannedPages.add(origPageIdx);
@@ -2602,18 +2603,81 @@
              fn.includes('-ob') || fn.includes('boldit');
     }
 
-    function resolveItemRawFont(item, textContent) {
-      const fontStyleObj = (textContent.styles && item.fontName) ? textContent.styles[item.fontName] : null;
-      const cleanResName = (item.fontName || '').replace(/^g_d\d+_/, '').toUpperCase();
-      if (pdfFontResourceMap[cleanResName]) return pdfFontResourceMap[cleanResName];
-      if (fontStyleObj && fontStyleObj.fontFamily && fontStyleObj.fontFamily !== 'sans-serif' && fontStyleObj.fontFamily !== 'serif') {
-        return fontStyleObj.fontFamily;
+    function resolveItemFontInfo(item, textContent, page) {
+      const fontStyleObj = (textContent && textContent.styles && item.fontName) ? textContent.styles[item.fontName] : null;
+      let rawName = null;
+      let pdfJsBold = false;
+      let pdfJsItalic = false;
+      let pdfJsBlack = false;
+
+      // Priority 1: Read exact loaded font object directly from PDF.js page.commonObjs!
+      // Gives exact embedded BaseFont name (e.g. "NPPOAD+HelveticaNeue-Light", "NBUHVV+HelveticaNeue-UltraLight")
+      // even for compressed /ObjStm PDFs and dotted resource keys (/F1.0, /F3.0).
+      // IMPORTANT: Never use fObj.loadedName as a CSS font-family (subset remapped glyphs).
+      if (page && page.commonObjs && item.fontName) {
+        try {
+          if (page.commonObjs.has(item.fontName)) {
+            const fObj = page.commonObjs.get(item.fontName);
+            if (fObj) {
+              if (fObj.name) rawName = fObj.name.replace(/^[A-Z]{6}\+/, '');
+              if (fObj.bold) pdfJsBold = true;
+              if (fObj.italic) pdfJsItalic = true;
+              if (fObj.black) pdfJsBlack = true;
+            }
+          }
+        } catch (_) {}
       }
-      if (item.fontName && !item.fontName.startsWith('g_')) return item.fontName;
-      return item.fontName || null;
+
+      // Priority 2: Fallback to binary resource dictionary map (supports dotted keys like F1.0)
+      if (!rawName && item.fontName) {
+        const cleanResName = item.fontName.replace(/^g_d\d+_/, '').toUpperCase();
+        if (pdfFontResourceMap[cleanResName]) {
+          rawName = pdfFontResourceMap[cleanResName];
+        }
+      }
+
+      // Priority 3: TextContent styles & direct fontName
+      if (!rawName) {
+        if (fontStyleObj && fontStyleObj.fontFamily && fontStyleObj.fontFamily !== 'sans-serif' && fontStyleObj.fontFamily !== 'serif' && fontStyleObj.fontFamily !== 'monospace') {
+          rawName = fontStyleObj.fontFamily;
+        } else if (item.fontName && !item.fontName.startsWith('g_')) {
+          rawName = item.fontName;
+        } else {
+          rawName = item.fontName || null;
+        }
+      }
+
+      // Lookup PDF /FontDescriptor metadata (/StemV, /ItalicAngle, /CapHeight, /FontWeight)
+      let desc = null;
+      if (rawName && typeof pdfFontDescriptorMap !== 'undefined') {
+        const cleanKey = rawName.replace(/^[A-Z]{6}\+/, '').toLowerCase();
+        if (pdfFontDescriptorMap[cleanKey]) {
+          desc = pdfFontDescriptorMap[cleanKey];
+        } else {
+          for (const k of Object.keys(pdfFontDescriptorMap)) {
+            if (k === cleanKey || k.includes(cleanKey) || cleanKey.includes(k)) {
+              desc = pdfFontDescriptorMap[k];
+              break;
+            }
+          }
+        }
+      }
+
+      return {
+        rawFontName: rawName,
+        pdfJsBold,
+        pdfJsItalic,
+        pdfJsBlack,
+        descriptor: desc,
+        genericHint: fontStyleObj ? fontStyleObj.fontFamily : null
+      };
     }
 
-    function renderWordBoxes(textContent, viewport, container, origPageIdx) {
+    function resolveItemRawFont(item, textContent, page) {
+      return resolveItemFontInfo(item, textContent, page).rawFontName;
+    }
+
+    function renderWordBoxes(textContent, viewport, container, origPageIdx, page) {
       container.innerHTML = '';
       if (!textContent || !textContent.items) return;
       if (origPageIdx !== undefined) {
@@ -2636,11 +2700,9 @@
         const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
         const fontHeight = Math.sqrt((tx[2] * tx[2]) + (tx[3] * tx[3])) || (item.height * currentScale) || 14;
         const unscaledFontSize = Math.hypot(item.transform[0], item.transform[1]) || Math.hypot(item.transform[2], item.transform[3]) || item.height || (fontHeight / currentScale);
-        const rawFontName = resolveItemRawFont(item, textContent);
+        const fInfo = resolveItemFontInfo(item, textContent, page);
         const runW = Math.max(0, (item.width || 0) * currentScale);
 
-        const fontStyleObj = (textContent.styles && item.fontName) ? textContent.styles[item.fontName] : null;
-        const fontGenericHint = fontStyleObj ? fontStyleObj.fontFamily : null;
         rawRuns.push({
           str,
           x: tx[4],
@@ -2648,8 +2710,12 @@
           width: runW,
           fontHeight,
           unscaledFontSize,
-          rawFontName,
-          fontGenericHint
+          rawFontName: fInfo.rawFontName,
+          fontGenericHint: fInfo.genericHint,
+          pdfJsBold: fInfo.pdfJsBold,
+          pdfJsItalic: fInfo.pdfJsItalic,
+          pdfJsBlack: fInfo.pdfJsBlack,
+          descriptor: fInfo.descriptor
         });
       }
 
@@ -2694,11 +2760,13 @@
         const fontWidth = run.width || (fullStr.length * fontHeight * 0.52);
         const explicitMappedFam = mapRawFontToFamily(run.rawFontName);
         const measureFam = explicitMappedFam || (run.fontGenericHint === 'serif' ? 'TimesRoman' : run.fontGenericHint === 'monospace' ? 'Courier' : 'Helvetica');
-        const isBold = isFontNameBold(run.rawFontName);
-        const isItalic = isFontNameItalic(run.rawFontName);
-        const detectedWeight = detectFontWeightFromName(run.rawFontName);
+        const descWeight = run.descriptor ? (run.descriptor.fontWeight || stemVToFontWeight(run.descriptor.stemV)) : null;
+        const nameWeight = detectFontWeightFromName(run.rawFontName);
+        const detectedWeight = nameWeight !== null ? nameWeight : (descWeight !== null ? descWeight : (run.pdfJsBlack ? 900 : run.pdfJsBold ? 700 : null));
+        const isBold = detectedWeight !== null ? (detectedWeight >= 600) : (isFontNameBold(run.rawFontName) || !!run.pdfJsBold);
+        const isItalic = isFontNameItalic(run.rawFontName) || !!run.pdfJsItalic || (run.descriptor && Math.abs(run.descriptor.italicAngle || 0) >= 4);
 
-        measureCtx.font = `${isItalic ? 'italic ' : ''}${detectedWeight || (isBold ? 700 : 400)} ${Math.round(fontHeight)}px ${getFontCssFamily(measureFam)}`;
+        measureCtx.font = `${isItalic ? 'italic ' : ''}${detectedWeight || (isBold ? 700 : 400)} ${Math.round(fontHeight)}px ${getFontCssFamily(measureFam, detectedWeight || (isBold ? 700 : 400))}`;
 
         const tokens = fullStr.match(/\S+|\s+/g) || [fullStr];
         const totalMeasuredWidth = measureCtx.measureText(fullStr).width || fontWidth;
@@ -2750,6 +2818,7 @@
               fontFamily: explicitMappedFam || null,
               fontGenericHint: run.fontGenericHint || null,
               rawFontWeight: detectedWeight,
+              descriptor: run.descriptor || null,
               isBold: isBold,
               isItalic: isItalic
             };
@@ -3099,12 +3168,12 @@
           objToFont[m[1]] = m[2].replace(/^[A-Z]{6}\+/, '');
         }
 
-        // 2. Map resource names (e.g. /F1, /F2) to BaseFont names
+        // 2. Map resource names (including dotted keys like /F1.0, /F2.0, /F3.0) to BaseFont names
         pdfFontResourceMap = {};
         const resDictRegex = /\/Font\s*<<([^>]*)>>/g;
         while ((m = resDictRegex.exec(pdfText)) !== null) {
           const dictContent = m[1];
-          const pairRegex = /\/([A-Za-z0-9_]+)\s+(\d+)\s+0\s+R/g;
+          const pairRegex = /\/([A-Za-z0-9_.-]+)\s+(\d+)\s+0\s+R/g;
           let pm;
           while ((pm = pairRegex.exec(dictContent)) !== null) {
             const resName = pm[1].toUpperCase();
@@ -3113,6 +3182,27 @@
               pdfFontResourceMap[resName] = objToFont[targetObj];
             }
           }
+        }
+
+        // 2b. Parse /FontDescriptor blocks for exact /StemV, /ItalicAngle, /CapHeight, /FontWeight metadata
+        pdfFontDescriptorMap = {};
+        const objBlockRegex = /(\d+)\s+0\s+obj\s*<<([\s\S]*?)>>\s*(?:stream|endobj)/g;
+        while ((m = objBlockRegex.exec(pdfText)) !== null) {
+          const dict = m[2];
+          if (!/\/Type\s*\/FontDescriptor\b/.test(dict)) continue;
+          const fnMatch = dict.match(/\/FontName\s*\/([^\s\/>\[\]]+)/);
+          if (!fnMatch) continue;
+          const cleanName = fnMatch[1].replace(/^[A-Z]{6}\+/, '').toLowerCase();
+          const stemVMatch = dict.match(/\/StemV\s+([\d.]+)/);
+          const italicMatch = dict.match(/\/ItalicAngle\s+(-?[\d.]+)/);
+          const capMatch = dict.match(/\/CapHeight\s+([\d.]+)/);
+          const fwMatch = dict.match(/\/FontWeight\s+(\d+)/);
+          pdfFontDescriptorMap[cleanName] = {
+            stemV: stemVMatch ? parseFloat(stemVMatch[1]) : null,
+            italicAngle: italicMatch ? parseFloat(italicMatch[1]) : 0,
+            capHeight: capMatch ? parseFloat(capMatch[1]) : null,
+            fontWeight: fwMatch ? parseInt(fwMatch[1], 10) : null
+          };
         }
 
         // 3. Collect all embedded BaseFonts & FontNames
@@ -3149,11 +3239,12 @@
         lastUsedBold = null;
         lastUsedFontSize = null;
 
-        console.log("Embedded PDF Fonts detected:", pdfDocumentEmbeddedFonts, "Primary:", docPrimaryFont, "Resource Map:", pdfFontResourceMap);
+        console.log("Embedded PDF Fonts detected:", pdfDocumentEmbeddedFonts, "Primary:", docPrimaryFont, "Resource Map:", pdfFontResourceMap, "Descriptors:", pdfFontDescriptorMap);
       } catch (err) {
         console.warn("Font detection notice:", err);
         pdfDocumentEmbeddedFonts = [];
         pdfFontResourceMap = {};
+        pdfFontDescriptorMap = {};
         docPrimaryFont = null;
         lastUsedFontFamily = null;
         lastUsedBold = null;
@@ -3330,6 +3421,7 @@
         '500 14px Inter', '600 14px Inter', '700 14px Inter', '800 14px Inter', '900 14px Inter',
         'italic 300 14px Inter', 'italic 400 14px Inter', 'italic 700 14px Inter',
         '100 14px Roboto', '300 14px Roboto', '400 14px Roboto', '500 14px Roboto', '700 14px Roboto', '900 14px Roboto',
+        'italic 100 14px Roboto', 'italic 300 14px Roboto', 'italic 400 14px Roboto', 'italic 700 14px Roboto',
         '300 14px Lato', '400 14px Lato', '700 14px Lato',
         '300 14px "Open Sans"', '400 14px "Open Sans"', '600 14px "Open Sans"', '700 14px "Open Sans"',
         '300 14px Merriweather', '400 14px Merriweather', '700 14px Merriweather', '900 14px Merriweather',
@@ -3357,7 +3449,12 @@
         const monoKeys = ['Courier', 'Consolas'];
         if (key === 'Calibri' && w <= 300) return '"Calibri Light", "Inter", "Roboto", Calibri, sans-serif';
         if (key === 'Calibri') return '"Inter", Calibri, "Segoe UI", sans-serif';
-        if (sansKeys.includes(key)) return '"Inter", "Roboto", "Helvetica Neue", Helvetica, Arial, sans-serif';
+        if (key === 'Helvetica' || key === 'Arial') {
+          return w === 200
+            ? '"Helvetica Neue", "Inter", "Roboto", Helvetica, Arial, sans-serif'
+            : '"Helvetica Neue", "Roboto", "Inter", Helvetica, Arial, sans-serif';
+        }
+        if (sansKeys.includes(key)) return '"Roboto", "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif';
         if (serifKeys.includes(key)) return '"Merriweather", "EB Garamond", Georgia, "Times New Roman", serif';
         if (monoKeys.includes(key)) return '"JetBrains Mono", Consolas, "Courier New", monospace';
       }
@@ -3400,19 +3497,33 @@
       return map[key] || (key ? `"${key}", "Inter", sans-serif` : '"Inter", "Helvetica Neue", Helvetica, Arial, sans-serif');
     }
 
-    // Detects exact numeric CSS font weight (100-900) from raw PDF font name
+    // Converts PDF /FontDescriptor /StemV thickness value to CSS numeric font-weight (100-900)
+    function stemVToFontWeight(stemV) {
+      if (!stemV || isNaN(stemV) || stemV <= 0) return null;
+      if (stemV < 35) return 100;
+      if (stemV < 52) return 200;
+      if (stemV < 74) return 300;
+      if (stemV < 96) return 400;
+      if (stemV < 116) return 500;
+      if (stemV < 138) return 600;
+      if (stemV < 168) return 700;
+      if (stemV < 195) return 800;
+      return 900;
+    }
+
+    // Detects exact numeric CSS font weight (100-900) from raw PDF font name (bounded, no false hits on F100/g_d0_f3)
     function detectFontWeightFromName(rawFont) {
       if (!rawFont) return null;
-      const fn = rawFont.toLowerCase();
-      if (fn.includes('ultralight') || fn.includes('hairline') || fn.includes('thin') || fn.includes('-100') || fn.includes('100')) return 100;
-      if (fn.includes('extralight') || fn.includes('xlight') || fn.includes('-200') || fn.includes('200')) return 200;
-      if (fn.includes('light') || fn.includes('-lt') || fn.includes(',lt') || fn.includes('-300') || fn.includes('300')) return 300;
-      if (fn.includes('extrabold') || fn.includes('ultrabold') || fn.includes('-800') || fn.includes('800')) return 800;
-      if (fn.includes('black') || fn.includes('heavy') || fn.includes('-900') || fn.includes('900')) return 900;
-      if (fn.includes('semibold') || fn.includes('demibold') || fn.includes('demi') || fn.includes('-600') || fn.includes('600')) return 600;
-      if (fn.includes('medium') || fn.includes('-md') || fn.includes('-500') || fn.includes('500')) return 500;
-      if (fn.includes('bold') || fn.includes('-bd') || fn.includes(',bd') || fn.includes('_bd') || fn.includes('700')) return 700;
-      if (fn.includes('regular') || fn.includes('roman') || fn.includes('normal') || fn.includes('book') || fn.includes('plain') || fn.includes('400')) return 400;
+      const fn = rawFont.replace(/^[A-Z]{6}\+/, '').toLowerCase();
+      if (fn.includes('ultralight') || fn.includes('hairline') || fn.includes('thin') || /(?:^|[-_,.\s])100(?:$|[-_,.\s]|italic|oblique)/.test(fn)) return 100;
+      if (fn.includes('extralight') || fn.includes('xlight') || /(?:^|[-_,.\s])200(?:$|[-_,.\s]|italic|oblique)/.test(fn)) return 200;
+      if (fn.includes('light') || /(?:^|[-_,])lt(?:$|[-_,]|italic|oblique)/.test(fn) || /(?:^|[-_,.\s])300(?:$|[-_,.\s]|italic|oblique)/.test(fn)) return 300;
+      if (fn.includes('extrabold') || fn.includes('ultrabold') || /(?:^|[-_,.\s])800(?:$|[-_,.\s]|italic|oblique)/.test(fn)) return 800;
+      if (fn.includes('black') || fn.includes('heavy') || /(?:^|[-_,.\s])900(?:$|[-_,.\s]|italic|oblique)/.test(fn)) return 900;
+      if (fn.includes('semibold') || fn.includes('demibold') || fn.includes('demi') || /(?:^|[-_,.\s])600(?:$|[-_,.\s]|italic|oblique)/.test(fn)) return 600;
+      if (fn.includes('medium') || /(?:^|[-_,])md(?:$|[-_,]|italic|oblique)/.test(fn) || /(?:^|[-_,.\s])500(?:$|[-_,.\s]|italic|oblique)/.test(fn)) return 500;
+      if (fn.includes('bold') || /(?:^|[-_,])bd(?:$|[-_,]|italic|oblique)/.test(fn) || /(?:^|[-_,.\s])700(?:$|[-_,.\s]|italic|oblique)/.test(fn)) return 700;
+      if (fn.includes('regular') || fn.includes('roman') || fn.includes('normal') || fn.includes('book') || fn.includes('plain') || /(?:^|[-_,.\s])400(?:$|[-_,.\s]|italic|oblique)/.test(fn)) return 400;
       return null;
     }
 
@@ -4637,25 +4748,43 @@
       wordData.textColor = textColor;
 
       // ---------------------------------------------------------------------
-      // 4. INITIAL WEIGHT & ITALIC FROM EMBEDDED FONT NAME
+      // 4. INITIAL WEIGHT & ITALIC FROM EMBEDDED FONT NAME / DESCRIPTOR (/StemV, /FontWeight, /ItalicAngle)
       // ---------------------------------------------------------------------
-      const leftNameWeight = leftNeighbor ? (leftNeighbor.rawFontWeight || detectFontWeightFromName(leftNeighbor.rawFontName)) : null;
-      const selfNameWeight = wordData.rawFontWeight || detectFontWeightFromName(wordData.rawFontName);
+      const leftDescWeight = leftNeighbor && leftNeighbor.descriptor
+        ? (leftNeighbor.descriptor.fontWeight || stemVToFontWeight(leftNeighbor.descriptor.stemV))
+        : null;
+      const selfDescWeight = wordData.descriptor
+        ? (wordData.descriptor.fontWeight || stemVToFontWeight(wordData.descriptor.stemV))
+        : null;
+      const leftNameWeight = leftNeighbor
+        ? (leftNeighbor.rawFontWeight !== undefined && leftNeighbor.rawFontWeight !== null
+            ? leftNeighbor.rawFontWeight
+            : (detectFontWeightFromName(leftNeighbor.rawFontName) ?? leftDescWeight))
+        : null;
+      const selfNameWeight = (wordData.rawFontWeight !== undefined && wordData.rawFontWeight !== null)
+        ? wordData.rawFontWeight
+        : (detectFontWeightFromName(wordData.rawFontName) ?? selfDescWeight);
+
+      const hasEmbeddedWeight = (leftNameWeight !== null || selfNameWeight !== null);
       let fontWeight = leftNameWeight !== null ? leftNameWeight : (selfNameWeight !== null ? selfNameWeight : 400);
-      let weightExplanation = (leftNameWeight !== null || selfNameWeight !== null)
+      let weightExplanation = hasEmbeddedWeight
         ? `Embedded ${getWeightLabel(fontWeight)}`
         : 'Calibrating...';
 
+      const hasDescItalic = !!((leftNeighbor && leftNeighbor.descriptor) || wordData.descriptor);
       let isItalic = isFontNameItalic(wordData.rawFontName) ||
                      (leftNeighbor && isFontNameItalic(leftNeighbor.rawFontName)) ||
-                     !!wordData.isItalic;
+                     !!(leftNeighbor && leftNeighbor.isItalic) ||
+                     !!wordData.isItalic ||
+                     !!(leftNeighbor && leftNeighbor.descriptor && Math.abs(leftNeighbor.descriptor.italicAngle || 0) >= 4) ||
+                     !!(wordData.descriptor && Math.abs(wordData.descriptor.italicAngle || 0) >= 4);
 
       // ---------------------------------------------------------------------
-      // 5. PIXEL-ACCURATE RENDER-AND-COMPARE CALIBRATION AGAINST PREVIOUS WORD!
-      // Calibrates exact visual height (0.1pt), continuous stroke thickness (100-900),
-      // font family aspect ratio, and italic slant directly from the rendered PDF pixels!
+      // 5. DIGITAL SIZE/WEIGHT LOCK + VISUAL CALIBRATION ONLY WHEN NEEDED
+      // Digital PDF Tm matrix font sizes (e.g. 12pt, 18pt, 36pt) and embedded font
+      // names/StemV weights are already exact — NEVER distort them with 1x canvas blur!
       // ---------------------------------------------------------------------
-      if (!wordData.isAnnotation) {
+      if (!wordData.isAnnotation && (!hasExplicitFontName || !hasEmbeddedWeight || wordData.isOcrWord)) {
         const cal = calibrateTypographyAgainstCanvas(
           refWord,
           fontFamily,
@@ -4672,23 +4801,17 @@
             fontSource = `Matched Prev "${refWord.word}" (Visual)`;
             fontConfidence = 'Pixel-Calibrated (98%)';
           }
-          if (cal.fontSize && cal.fontSize >= 6) {
+          // Only overwrite fontSize from canvas pixel height on OCR/scanned words!
+          if (wordData.isOcrWord && cal.fontSize && cal.fontSize >= 6) {
             fontSize = cal.fontSize;
             sizeExplanation = `Height-Matched to "${refWord.word}" (${fontSize} pt)`;
           }
-          // Always trust pixel ink-mass calibration unless embedded font name explicitly declared a non-400 weight
-          if (leftNameWeight === null && selfNameWeight === null) {
+          // Only use canvas pixel ink-mass weight when no embedded font weight / StemV exists
+          if (!hasEmbeddedWeight && cal.fontWeight) {
             fontWeight = cal.fontWeight;
             weightExplanation = `Pixel-Matched ${getWeightLabel(fontWeight)}`;
-          } else {
-            // Even when embedded name says Regular, if PDF uses a Light/Thin subset without "Light" in name,
-            // allow pixel calibration to correct it if ink mass strongly differs!
-            if (fontWeight === 400 && (cal.fontWeight <= 300 || cal.fontWeight >= 600)) {
-              fontWeight = cal.fontWeight;
-              weightExplanation = `Stroke-Calibrated ${getWeightLabel(fontWeight)}`;
-            }
           }
-          if (cal.isItalic) {
+          if (!isItalic && !hasDescItalic && cal.isItalic) {
             isItalic = true;
           }
         }
@@ -5806,10 +5929,14 @@
             const fontHeight = Math.sqrt((tx[2] * tx[2]) + (tx[3] * tx[3])) || item.height || 14;
             const fontWidth = item.width || 40;
 
-            const rawFont = resolveItemRawFont(item, textContent);
-            const matchedFam = mapRawFontToFamily(rawFont) || docPrimaryFont || 'Arial';
-            const isB = isFontNameBold(rawFont);
-            const isI = isFontNameItalic(rawFont);
+            const fInfo = resolveItemFontInfo(item, textContent, page);
+            const rawFont = fInfo.rawFontName;
+            const matchedFam = mapRawFontToFamily(rawFont) || docPrimaryFont || 'Helvetica';
+            const descWeight = fInfo.descriptor ? (fInfo.descriptor.fontWeight || stemVToFontWeight(fInfo.descriptor.stemV)) : null;
+            const nameWeight = detectFontWeightFromName(rawFont);
+            const weightNum = nameWeight !== null ? nameWeight : (descWeight !== null ? descWeight : (fInfo.pdfJsBlack ? 900 : fInfo.pdfJsBold ? 700 : 400));
+            const isB = weightNum >= 600;
+            const isI = isFontNameItalic(rawFont) || !!fInfo.pdfJsItalic || (fInfo.descriptor && Math.abs(fInfo.descriptor.italicAngle || 0) >= 4);
             const unscaledSz = Math.hypot(item.transform[0], item.transform[1]) || Math.hypot(item.transform[2], item.transform[3]) || fontHeight;
 
             if (!pageAnnotations[origIdx]) pageAnnotations[origIdx] = [];
@@ -5839,7 +5966,7 @@
               text: updated,
               fontSize: Math.max(6, Math.round(unscaledSz * 10) / 10),
               fontFamily: matchedFam,
-              fontWeight: isB ? 'bold' : 'normal',
+              fontWeight: weightNum,
               fontStyle: isI ? 'italic' : 'normal',
               isBold: isB,
               isItalic: isI,

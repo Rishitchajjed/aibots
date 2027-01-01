@@ -1625,7 +1625,7 @@ window.updateDonationQR = function(amt) {
                 <i class="fas fa-rotate-right"></i> Check Again
               </button>
             </div>
-            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 20px;">&copy; 2026 AI Bots &bull; System Maintenance</p>
+            <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 20px;">&copy; 2027 AI Bots &bull; System Maintenance</p>
           </div>
         </div>
       `;

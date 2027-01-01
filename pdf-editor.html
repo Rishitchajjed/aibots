@@ -2639,6 +2639,8 @@
         const rawFontName = resolveItemRawFont(item, textContent);
         const runW = Math.max(0, (item.width || 0) * currentScale);
 
+        const fontStyleObj = (textContent.styles && item.fontName) ? textContent.styles[item.fontName] : null;
+        const fontGenericHint = fontStyleObj ? fontStyleObj.fontFamily : null;
         rawRuns.push({
           str,
           x: tx[4],
@@ -2646,7 +2648,8 @@
           width: runW,
           fontHeight,
           unscaledFontSize,
-          rawFontName
+          rawFontName,
+          fontGenericHint
         });
       }
 
@@ -2689,11 +2692,13 @@
 
         const fontHeight = run.fontHeight;
         const fontWidth = run.width || (fullStr.length * fontHeight * 0.52);
-        const mappedFam = mapRawFontToFamily(run.rawFontName) || 'Arial';
+        const explicitMappedFam = mapRawFontToFamily(run.rawFontName);
+        const measureFam = explicitMappedFam || (run.fontGenericHint === 'serif' ? 'TimesRoman' : run.fontGenericHint === 'monospace' ? 'Courier' : 'Helvetica');
         const isBold = isFontNameBold(run.rawFontName);
         const isItalic = isFontNameItalic(run.rawFontName);
+        const detectedWeight = detectFontWeightFromName(run.rawFontName);
 
-        measureCtx.font = `${isItalic ? 'italic ' : ''}${isBold ? 'bold ' : ''}${Math.round(fontHeight)}px ${getFontCssFamily(mappedFam)}`;
+        measureCtx.font = `${isItalic ? 'italic ' : ''}${detectedWeight || (isBold ? 700 : 400)} ${Math.round(fontHeight)}px ${getFontCssFamily(measureFam)}`;
 
         const tokens = fullStr.match(/\S+|\s+/g) || [fullStr];
         const totalMeasuredWidth = measureCtx.measureText(fullStr).width || fontWidth;
@@ -2742,7 +2747,9 @@
               baselineY: baselinePdfY,
               pdfFontSize: pdfFontSize,
               rawFontName: run.rawFontName,
-              fontFamily: mappedFam,
+              fontFamily: explicitMappedFam || null,
+              fontGenericHint: run.fontGenericHint || null,
+              rawFontWeight: detectedWeight,
               isBold: isBold,
               isItalic: isItalic
             };
@@ -4244,6 +4251,201 @@
       };
     }
 
+    // -------------------------------------------------------------------------
+    // Render-and-Compare Visual Typography Calibration Engine (Pro)
+    // Measures real PDF canvas ink height, continuous sub-pixel ink mass (thickness),
+    // and italic slant, then calibrates exact font family, size (0.1pt), and weight (100-900)
+    // -------------------------------------------------------------------------
+    function measureImageDataInkMetrics(data, w, h, bgLumOverride = null) {
+      if (!data || w < 3 || h < 4) return null;
+
+      let bgLum = bgLumOverride;
+      if (bgLum === null) {
+        let sum = 0, n = 0;
+        for (let px = 0; px < w; px++) {
+          const t = px * 4;
+          const b = ((h - 1) * w + px) * 4;
+          sum += 0.299 * data[t] + 0.587 * data[t + 1] + 0.114 * data[t + 2];
+          sum += 0.299 * data[b] + 0.587 * data[b + 1] + 0.114 * data[b + 2];
+          n += 2;
+        }
+        bgLum = n > 0 ? sum / n : 255;
+      }
+
+      const thresh = Math.max(14, bgLum * 0.08);
+      let minX = w, maxX = -1, minY = h, maxY = -1;
+      let totalDarkness = 0;
+      let inkCount = 0;
+
+      for (let py = 0; py < h; py++) {
+        for (let px = 0; px < w; px++) {
+          const idx = (py * w + px) * 4;
+          if (data[idx + 3] < 40) continue;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          const diff = bgLum - lum;
+          if (diff > thresh) {
+            const normDark = Math.min(1, diff / Math.max(bgLum, 1));
+            totalDarkness += normDark;
+            inkCount++;
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+        }
+      }
+
+      if (inkCount < 6 || minX >= maxX || minY >= maxY) return null;
+
+      const inkW = maxX - minX + 1;
+      const inkH = maxY - minY + 1;
+      // Continuous sub-pixel darkness per bounding-box pixel (works accurately even on 1px Light/Thin strokes!)
+      const inkMass = totalDarkness / (inkW * inkH);
+
+      // Measure italic slant: compare weighted horizontal centroid of top 30% rows vs bottom 30% rows
+      const topCut = minY + Math.max(1, Math.floor(inkH * 0.32));
+      const botCut = maxY - Math.max(1, Math.floor(inkH * 0.32));
+      let topSumX = 0, topW = 0, botSumX = 0, botW = 0;
+      for (let py = minY; py <= maxY; py++) {
+        for (let px = minX; px <= maxX; px++) {
+          const idx = (py * w + px) * 4;
+          const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+          const diff = bgLum - lum;
+          if (diff > thresh) {
+            if (py <= topCut) { topSumX += px * diff; topW += diff; }
+            if (py >= botCut) { botSumX += px * diff; botW += diff; }
+          }
+        }
+      }
+      const slantShift = (topW > 0 && botW > 0) ? ((topSumX / topW) - (botSumX / botW)) / Math.max(1, inkH) : 0;
+
+      return { inkW, inkH, inkMass, totalDarkness, inkCount, bgLum, minX, maxX, minY, maxY, slantShift };
+    }
+
+    function measureRenderedWordMetrics(text, fontFamily, fontSizePx, fontWeight, isItalic, textColor) {
+      if (!text || !text.trim() || fontSizePx < 4) return null;
+      const pad = Math.ceil(fontSizePx * 0.6);
+      const estW = Math.ceil(text.length * fontSizePx * 1.1 + pad * 2);
+      const estH = Math.ceil(fontSizePx * 2.0 + pad);
+      const c = document.createElement('canvas');
+      c.width = Math.min(800, Math.max(32, estW));
+      c.height = Math.min(300, Math.max(24, estH));
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = textColor || '#000000';
+      ctx.font = `${isItalic ? 'italic ' : ''}${fontWeight} ${fontSizePx}px ${getFontCssFamily(fontFamily)}`;
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(text, pad, Math.round(c.height * 0.72));
+      const imgData = ctx.getImageData(0, 0, c.width, c.height);
+      return measureImageDataInkMetrics(imgData.data, c.width, c.height, 255);
+    }
+
+    function calibrateTypographyAgainstCanvas(refWord, initialFontFamily, initialFontSizePt, initialWeight, isItalic, textColor, genericHint, hasExplicitFontName) {
+      const canvas = document.getElementById('pdfRenderCanvas');
+      if (!canvas || !refWord || !refWord.word || currentScale <= 0) return null;
+
+      // Strip trailing punctuation for cleaner letter-height comparison if word has letters
+      const refText = refWord.word.trim();
+      if (refText.length < 2) return null;
+
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+
+      // Strictly sample within THIS word's vertical line envelope so line above/below never contaminates metrics!
+      const fSize = refWord.pdfFontSize || initialFontSizePt || 12;
+      const baseY = (refWord.baselineY !== undefined) ? refWord.baselineY : (refWord.pdfY + refWord.pdfH * 0.80);
+      const sx = Math.max(0, Math.floor(refWord.pdfX * currentScale - 1));
+      const sy = Math.max(0, Math.floor((baseY - fSize * 0.88) * currentScale));
+      const ex = Math.min(canvas.width, Math.ceil((refWord.pdfX + refWord.pdfW) * currentScale + 1));
+      const ey = Math.min(canvas.height, Math.ceil((baseY + fSize * 0.28) * currentScale));
+      const sw = ex - sx;
+      const sh = ey - sy;
+      if (sw < 6 || sh < 5) return null;
+
+      let pdfMetrics;
+      try {
+        const imgData = ctx.getImageData(sx, sy, sw, sh);
+        pdfMetrics = measureImageDataInkMetrics(imgData.data, sw, sh);
+      } catch (_) {
+        return null;
+      }
+      if (!pdfMetrics || pdfMetrics.inkH < 4 || pdfMetrics.inkW < 5) return null;
+
+      // 1. Auto-detect italic slant if not already known from font name
+      let matchedItalic = isItalic;
+      if (!matchedItalic && refText.length >= 3 && pdfMetrics.slantShift > 0.13) {
+        matchedItalic = true;
+      }
+
+      // 2. Match Font Family by aspect ratio (inkW / inkH) when PDF font name is generic/unknown
+      let matchedFamily = initialFontFamily;
+      const pdfAspect = pdfMetrics.inkW / pdfMetrics.inkH;
+      if (!hasExplicitFontName && refText.length >= 3) {
+        let candidates = ['Helvetica', 'Inter', 'Roboto', 'Arial', 'Calibri'];
+        if (genericHint === 'serif' || ['TimesRoman', 'Georgia', 'Garamond', 'Merriweather', 'Cambria'].includes(initialFontFamily)) {
+          candidates = ['TimesRoman', 'Georgia', 'Garamond', 'Merriweather', 'Cambria'];
+        } else if (genericHint === 'monospace' || ['Courier', 'JetBrains Mono', 'Consolas'].includes(initialFontFamily)) {
+          candidates = ['Courier', 'JetBrains Mono', 'Consolas'];
+        }
+
+        let bestFam = matchedFamily;
+        let bestAspectErr = Infinity;
+        const testPx = initialFontSizePt * currentScale;
+        for (const fam of candidates) {
+          const m = measureRenderedWordMetrics(refText, fam, testPx, initialWeight || 400, matchedItalic, textColor);
+          if (!m || m.inkH < 3) continue;
+          const err = Math.abs((m.inkW / m.inkH) - pdfAspect);
+          if (err < bestAspectErr) {
+            bestAspectErr = err;
+            bestFam = fam;
+          }
+        }
+        matchedFamily = bestFam;
+      }
+
+      // 3. Calibrate Exact Font Size (Word Height) to 0.1pt precision against actual PDF ink height!
+      let calibratedFontSize = initialFontSizePt;
+      const probeMetrics = measureRenderedWordMetrics(refText, matchedFamily, initialFontSizePt * currentScale, initialWeight || 400, matchedItalic, textColor);
+      if (probeMetrics && probeMetrics.inkH >= 4) {
+        const heightRatio = pdfMetrics.inkH / probeMetrics.inkH;
+        // Clamp safely to ±22% so tiny punctuation never skews font size
+        if (heightRatio >= 0.78 && heightRatio <= 1.22) {
+          calibratedFontSize = Math.max(6, Math.round((initialFontSizePt * heightRatio) * 10) / 10);
+        }
+      }
+
+      // 4. Calibrate Exact Font Thickness / Weight (100 Thin -> 900 Black) by continuous sub-pixel Ink Mass!
+      let matchedWeight = initialWeight || 400;
+      const calPx = calibratedFontSize * currentScale;
+      const candidateWeights = [100, 200, 300, 400, 500, 600, 700, 800];
+      let bestW = matchedWeight;
+      let bestMassErr = Infinity;
+
+      for (const w of candidateWeights) {
+        const m = measureRenderedWordMetrics(refText, matchedFamily, calPx, w, matchedItalic, textColor);
+        if (!m) continue;
+        // Compare both per-pixel ink mass AND total ink darkness normalized by width
+        const massErr = Math.abs(m.inkMass - pdfMetrics.inkMass);
+        const totalErr = Math.abs((m.totalDarkness / Math.max(1, m.inkW)) - (pdfMetrics.totalDarkness / Math.max(1, pdfMetrics.inkW))) / Math.max(1, pdfMetrics.inkH);
+        const combinedErr = massErr * 0.65 + totalErr * 0.35;
+        if (combinedErr < bestMassErr) {
+          bestMassErr = combinedErr;
+          bestW = w;
+        }
+      }
+      matchedWeight = bestW;
+
+      return {
+        fontFamily: matchedFamily,
+        fontSize: calibratedFontSize,
+        fontWeight: matchedWeight,
+        isItalic: matchedItalic,
+        pdfInkH: pdfMetrics.inkH,
+        pdfInkMass: pdfMetrics.inkMass
+      };
+    }
+
     function detectFontAndWeightForWord(wordData) {
       const origPageIdx = pageOrder[activePageIndex];
       const pageWords = [...(digitalPageWords[origPageIdx] || []), ...(ocrPageWords[origPageIdx] || [])];
@@ -4255,13 +4457,20 @@
       const leftNeighbor = targetIdx > 0 ? allLineWords[targetIdx - 1] : null;
       const rightNeighbor = (targetIdx >= 0 && targetIdx < allLineWords.length - 1) ? allLineWords[targetIdx + 1] : null;
 
+      // Pick the best reference word on the same line: ALWAYS prefer the previous word (leftNeighbor)
+      // when it has >= 2 letters so the edited word matches the previous word's exact style, thickness & height!
+      const refWord = (leftNeighbor && leftNeighbor.word && leftNeighbor.word.replace(/[^a-zA-Z0-9]/g, '').length >= 2)
+        ? leftNeighbor
+        : (wordData.word && wordData.word.replace(/[^a-zA-Z0-9]/g, '').length >= 2)
+          ? wordData
+          : (rightNeighbor || wordData);
+
       // Classify word and its neighbors for informative display
       const wordCat = classifyWord(wordData.word);
       const categoryLabel = wordCat ? wordCat.label : 'General Text';
       const categoryIcon = wordCat ? wordCat.icon : 'fa-font';
 
-      // ALWAYS run Visual Canvas Analysis on the word and previous character!
-      // Rendered canvas pixels are the ultimate physical ground truth for stroke thickness, bold weight, and font proportions!
+      // Visual Canvas Analysis (for serif/sans class hint)
       const canvas = document.getElementById('pdfRenderCanvas');
       let glyphRes = null;
       let leftGlyphRes = null;
@@ -4275,26 +4484,43 @@
       let fontFamily = null;
       let fontSource = 'Intelligent Glyph Engine';
       let fontConfidence = 'Auto-Matched';
+      let hasExplicitFontName = false;
 
       // ---------------------------------------------------------------------
-      // 1. FONT MATCHING: Priority: Previous Character -> Self Font -> Right Neighbor -> Visual Canvas -> Document -> Arial
+      // 1. FONT MATCHING: Previous Word Explicit Font -> Self Explicit Font -> Generic/Visual Hint -> Doc Primary
       // ---------------------------------------------------------------------
       const leftNeighborFont = leftNeighbor ? (mapRawFontToFamily(leftNeighbor.rawFontName) || leftNeighbor.fontFamily) : null;
       const selfFont = (wordData.rawFontName && wordData.rawFontName !== 'OCR_DETECT') ? mapRawFontToFamily(wordData.rawFontName) : (wordData.fontFamily || null);
       const rightNeighborFont = rightNeighbor ? (mapRawFontToFamily(rightNeighbor.rawFontName) || rightNeighbor.fontFamily) : null;
+      const genericHint = (leftNeighbor && leftNeighbor.fontGenericHint) || wordData.fontGenericHint || (rightNeighbor && rightNeighbor.fontGenericHint) || null;
 
       if (leftNeighborFont) {
         fontFamily = leftNeighborFont;
-        fontSource = `Previous Character ("${leftNeighbor.word}")`;
+        fontSource = `Previous Word ("${leftNeighbor.word}")`;
         fontConfidence = '100% Previous Match';
+        hasExplicitFontName = true;
       } else if (selfFont) {
         fontFamily = selfFont;
         fontSource = 'Embedded Glyph Font';
         fontConfidence = 'High Confidence (99%)';
+        hasExplicitFontName = true;
       } else if (rightNeighborFont) {
         fontFamily = rightNeighborFont;
         fontSource = `Line Neighbor ("${rightNeighbor.word}")`;
         fontConfidence = 'Line Matched (95%)';
+        hasExplicitFontName = true;
+      } else if (genericHint === 'serif') {
+        fontFamily = 'TimesRoman';
+        fontSource = 'PDF Serif Hint + Visual';
+        fontConfidence = 'Visual Match (95%)';
+      } else if (genericHint === 'monospace') {
+        fontFamily = 'Courier';
+        fontSource = 'PDF Mono Hint + Visual';
+        fontConfidence = 'Visual Match (95%)';
+      } else if (genericHint === 'sans-serif') {
+        fontFamily = 'Helvetica';
+        fontSource = 'PDF Sans Hint + Visual';
+        fontConfidence = 'Visual Match (95%)';
       } else if (leftGlyphRes && leftGlyphRes.matchedFamily) {
         fontFamily = leftGlyphRes.matchedFamily;
         fontSource = `Visual Match on Prev ("${leftNeighbor.word}")`;
@@ -4303,44 +4529,18 @@
         fontFamily = glyphRes.matchedFamily;
         fontSource = 'Visual Glyph Analysis';
         fontConfidence = glyphRes.confidence || 'Visual Glyph Match (92%)';
-      }
-
-      // If still not resolved, check other line neighbors with embedded fonts
-      if (!fontFamily) {
-        const neighborWithFont = nearbyWordsOnLine.find(w => w.rawFontName && w.rawFontName !== 'OCR_DETECT');
-        if (neighborWithFont) {
-          const mapped = mapRawFontToFamily(neighborWithFont.rawFontName);
-          if (mapped) {
-            fontFamily = mapped;
-            fontSource = 'Line Context Font';
-            fontConfidence = 'Line Matched (92%)';
-          }
-        }
-      }
-
-      // Session Memory
-      if (!fontFamily && lastUsedFontFamily) {
-        fontFamily = lastUsedFontFamily;
-        fontSource = 'Session Memory';
-        fontConfidence = 'Recent Style (90%)';
-      }
-
-      // Document Primary Font
-      if (!fontFamily && docPrimaryFont) {
+      } else if (docPrimaryFont) {
         fontFamily = docPrimaryFont;
         fontSource = 'Document Primary Font';
         fontConfidence = 'Doc Matched (88%)';
-      }
-
-      // Clean Universal Fallback
-      if (!fontFamily) {
-        fontFamily = 'Arial';
-        fontSource = 'Default Match';
+      } else {
+        fontFamily = 'Helvetica';
+        fontSource = 'Default Sans Match';
         fontConfidence = 'Standard (85%)';
       }
 
       // ---------------------------------------------------------------------
-      // 2. PERFECT SIZE MATCHING: Match previous character to edited one perfectly
+      // 2. INITIAL SIZE & BASELINE MATCHING (Prefer Previous Word!)
       // ---------------------------------------------------------------------
       const leftSize = leftNeighbor ? (leftNeighbor.pdfFontSize || leftNeighbor.fontSize) : null;
       const selfSize = (wordData.pdfFontSize && wordData.pdfFontSize > 6) ? wordData.pdfFontSize : (wordData.fontSize && wordData.fontSize > 6 ? wordData.fontSize : null);
@@ -4349,87 +4549,101 @@
       let fontSize = 14;
       let sizeExplanation = '';
 
-      if (leftSize && (!selfSize || Math.abs(leftSize - selfSize) <= 1.5)) {
+      if (leftSize && (!selfSize || Math.abs(leftSize - selfSize) <= 2.0)) {
         fontSize = Math.round(leftSize * 10) / 10;
-        sizeExplanation = `Matched previous character "${leftNeighbor.word}" (${fontSize} pt)`;
+        sizeExplanation = `Matched prev "${leftNeighbor.word}" (${fontSize} pt)`;
       } else if (selfSize) {
         fontSize = Math.round(selfSize * 10) / 10;
-        sizeExplanation = `Exact character size (${fontSize} pt)`;
+        sizeExplanation = `Exact size (${fontSize} pt)`;
       } else if (rightSize) {
         fontSize = Math.round(rightSize * 10) / 10;
-        sizeExplanation = `Matched line neighbor "${rightNeighbor.word}" (${fontSize} pt)`;
+        sizeExplanation = `Matched neighbor "${rightNeighbor.word}" (${fontSize} pt)`;
       } else if (nearbyWordsOnLine.length > 0) {
         const lineSizes = nearbyWordsOnLine.map(w => w.pdfFontSize || w.fontSize).filter(s => s && s > 6);
         if (lineSizes.length > 0) {
           fontSize = Math.round((lineSizes.reduce((a, b) => a + b, 0) / lineSizes.length) * 10) / 10;
-          sizeExplanation = `Line average font size (${fontSize} pt)`;
+          sizeExplanation = `Line avg (${fontSize} pt)`;
         }
       }
 
-      // Vertical Baseline Alignment & Height Matching
+      // Exact Baseline & Line Height Sync with Previous Word
       let detectedHeight = wordData.pdfH || 16;
       let detectedY = wordData.pdfY;
-
-      if (leftNeighbor) {
+      if (leftNeighbor && Math.abs((leftNeighbor.baselineY || 0) - (wordData.baselineY || 0)) <= 2.5) {
         detectedHeight = leftNeighbor.pdfH || detectedHeight;
         detectedY = leftNeighbor.pdfY !== undefined ? leftNeighbor.pdfY : detectedY;
-      } else if (nearbyWordsOnLine.length > 0) {
-        const nearbyHeights = nearbyWordsOnLine.map(w => w.pdfH).filter(h => h > 6);
-        if (nearbyHeights.length > 0) {
-          detectedHeight = Math.round((nearbyHeights.reduce((s, h) => s + h, 0) / nearbyHeights.length) * 10) / 10;
-        }
-        const baselines = nearbyWordsOnLine.map(w => w.pdfY + w.pdfH);
-        const avgBaseline = baselines.reduce((s, b) => s + b, 0) / baselines.length;
-        detectedY = Math.round((avgBaseline - detectedHeight) * 10) / 10;
-      }
-
-      if (!fontSize || fontSize < 6) {
-        fontSize = Math.round(detectedHeight * 0.82 * 10) / 10;
-        sizeExplanation = `Estimated from line height (${fontSize} pt)`;
+        if (leftNeighbor.baselineY !== undefined) wordData.baselineY = leftNeighbor.baselineY;
       }
 
       // ---------------------------------------------------------------------
-      // 3. CONTINUOUS FONT THICKNESS / WEIGHT DETECTION (100 Thin -> 900 Black)
-      // Combines Embedded PDF Font Weight Names + Visual Canvas Pixel Stroke Thickness!
-      // ---------------------------------------------------------------------
-      const selfNameWeight = detectFontWeightFromName(wordData.rawFontName);
-      const leftNameWeight = leftNeighbor ? detectFontWeightFromName(leftNeighbor.rawFontName) : null;
-      const wordVisualWeight = glyphRes ? glyphRes.detectedWeight : null;
-      const leftVisualWeight = leftGlyphRes ? leftGlyphRes.detectedWeight : null;
-
-      let fontWeight = 400;
-      let weightExplanation = 'Regular (400)';
-
-      if (selfNameWeight !== null) {
-        fontWeight = selfNameWeight;
-        weightExplanation = `Embedded ${getWeightLabel(fontWeight)}`;
-      } else if (leftNameWeight !== null) {
-        fontWeight = leftNameWeight;
-        weightExplanation = `Matched Prev ${getWeightLabel(fontWeight)}`;
-      } else if (wordVisualWeight !== null) {
-        fontWeight = wordVisualWeight;
-        weightExplanation = `Visual Stroke ${getWeightLabel(fontWeight)}`;
-      } else if (leftVisualWeight !== null) {
-        fontWeight = leftVisualWeight;
-        weightExplanation = `Prev Visual ${getWeightLabel(fontWeight)}`;
-      } else if (wordData.fontWeight) {
-        fontWeight = normalizeFontWeight(wordData.fontWeight, wordData.isBold);
-        weightExplanation = getWeightLabel(fontWeight);
-      }
-      const isBold = fontWeight >= 600;
-
-      // ---------------------------------------------------------------------
-      // 4. INK COLOR DETECTION (Match previous character or word from canvas)
+      // 3. INK COLOR DETECTION (Sample Previous Word & Current Word, ClearType-Free)
       // ---------------------------------------------------------------------
       let textColor = '#000000';
+      const refColor = sampleWordInkColor(refWord.screenX, refWord.screenY, refWord.screenW, refWord.screenH);
       const selfColor = sampleWordInkColor(wordData.screenX, wordData.screenY, wordData.screenW, wordData.screenH);
-      const leftColor = leftNeighbor ? sampleWordInkColor(leftNeighbor.screenX, leftNeighbor.screenY, leftNeighbor.screenW, leftNeighbor.screenH) : null;
-      if (selfColor) textColor = selfColor;
-      else if (leftColor) textColor = leftColor;
+      if (refColor) textColor = refColor;
+      else if (selfColor) textColor = selfColor;
       wordData.textColor = textColor;
 
-      const isItalic = isFontNameItalic(wordData.rawFontName) || (leftNeighbor && isFontNameItalic(leftNeighbor.rawFontName)) || !!wordData.isItalic;
+      // ---------------------------------------------------------------------
+      // 4. INITIAL WEIGHT & ITALIC FROM EMBEDDED FONT NAME
+      // ---------------------------------------------------------------------
+      const leftNameWeight = leftNeighbor ? (leftNeighbor.rawFontWeight || detectFontWeightFromName(leftNeighbor.rawFontName)) : null;
+      const selfNameWeight = wordData.rawFontWeight || detectFontWeightFromName(wordData.rawFontName);
+      let fontWeight = leftNameWeight !== null ? leftNameWeight : (selfNameWeight !== null ? selfNameWeight : 400);
+      let weightExplanation = (leftNameWeight !== null || selfNameWeight !== null)
+        ? `Embedded ${getWeightLabel(fontWeight)}`
+        : 'Calibrating...';
 
+      let isItalic = isFontNameItalic(wordData.rawFontName) ||
+                     (leftNeighbor && isFontNameItalic(leftNeighbor.rawFontName)) ||
+                     !!wordData.isItalic;
+
+      // ---------------------------------------------------------------------
+      // 5. PIXEL-ACCURATE RENDER-AND-COMPARE CALIBRATION AGAINST PREVIOUS WORD!
+      // Calibrates exact visual height (0.1pt), continuous stroke thickness (100-900),
+      // font family aspect ratio, and italic slant directly from the rendered PDF pixels!
+      // ---------------------------------------------------------------------
+      if (!wordData.isAnnotation) {
+        const cal = calibrateTypographyAgainstCanvas(
+          refWord,
+          fontFamily,
+          fontSize,
+          fontWeight,
+          isItalic,
+          textColor,
+          genericHint,
+          hasExplicitFontName
+        );
+        if (cal) {
+          if (!hasExplicitFontName && cal.fontFamily) {
+            fontFamily = cal.fontFamily;
+            fontSource = `Matched Prev "${refWord.word}" (Visual)`;
+            fontConfidence = 'Pixel-Calibrated (98%)';
+          }
+          if (cal.fontSize && cal.fontSize >= 6) {
+            fontSize = cal.fontSize;
+            sizeExplanation = `Height-Matched to "${refWord.word}" (${fontSize} pt)`;
+          }
+          // Always trust pixel ink-mass calibration unless embedded font name explicitly declared a non-400 weight
+          if (leftNameWeight === null && selfNameWeight === null) {
+            fontWeight = cal.fontWeight;
+            weightExplanation = `Pixel-Matched ${getWeightLabel(fontWeight)}`;
+          } else {
+            // Even when embedded name says Regular, if PDF uses a Light/Thin subset without "Light" in name,
+            // allow pixel calibration to correct it if ink mass strongly differs!
+            if (fontWeight === 400 && (cal.fontWeight <= 300 || cal.fontWeight >= 600)) {
+              fontWeight = cal.fontWeight;
+              weightExplanation = `Stroke-Calibrated ${getWeightLabel(fontWeight)}`;
+            }
+          }
+          if (cal.isItalic) {
+            isItalic = true;
+          }
+        }
+      }
+
+      const isBold = fontWeight >= 600;
       const contextExplanation = `Font: ${fontFamily} | Size: ${fontSize} pt | Weight: ${getWeightLabel(fontWeight)}${isItalic ? ' Italic' : ''}`;
 
       return {

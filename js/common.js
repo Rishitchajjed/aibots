@@ -43,7 +43,7 @@ const AB_TOOLS = [
   // Sports & Gaming
   { id:'cricketscore',   name:'Cricket Scorer',        file:'cricketscore.html',   icon:'📊', cat:'Sports & Gaming',desc:'Ball-by-ball scoring board for live matches.', isNew:true },
   { id:'cricket',        name:'Cricket Scores',        file:'cricket.html',        icon:'🏏', cat:'Sports & Gaming',desc:'Live and recent cricket scores.' },
-  { id:'game',           name:'Realm of Bots RPG',     file:'game.html',           icon:'🎮', cat:'Sports & Gaming',desc:'Epic browser action RPG game.' },
+  { id:'game',           name:'City Ops 3D POV',       file:'game.html',           icon:'🎯', cat:'Sports & Gaming',desc:'First-person 3D open-world city shooter with guns & missions.', isNew:true },
   { id:'typingpractice', name:'Typing Practice',       file:'typingpractice.html', icon:'⌨️', cat:'Sports & Gaming',desc:'Test and improve your typing speed & accuracy.' }
 ];
 

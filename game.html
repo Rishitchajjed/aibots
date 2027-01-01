@@ -15,8 +15,8 @@
     gtag('config', 'G-2L87FMQS3W');
   </script>
   <title>City Ops 3D: Open-World POV Shooter — AI Bots</title>
-  <meta name="description" content="Play City Ops 3D: a free first-person POV open-world city shooter with real-life buildings, 5 detailed 3D guns, grenades, 6 tactical missions, day/sunset/night modes, and full PC & mobile touch controls.">
-  <meta name="keywords" content="3d pov game, open world fps browser game, first person shooter online, city ops 3d, mobile fps web game, three.js shooter, ai bots">
+  <meta name="description" content="Play City Ops 3D: a free first-person POV open-world city shooter with real-life buildings, 3 walk-up 3D gun shops, 8 detailed guns, full inventory backpack, realistic physics, 6 missions, and PC & mobile touch controls.">
+  <meta name="keywords" content="3d pov game, open world fps browser game, first person shooter online, city ops 3d, gun shop fps game, mobile fps web game, three.js shooter, ai bots">
   <meta name="author" content="Rishit Chajjed">
   <link rel="icon" href="logo.png" type="image/png">
   <link rel="canonical" href="https://www.aibots.co.in/game.html">
@@ -537,6 +537,32 @@
     .vital-fill-hp { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.12s ease; }
     .vital-fill-hp.low { background: linear-gradient(90deg, #dc2626, #f87171); }
     .vital-fill-ar { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.12s ease; }
+    .vital-fill-st { height: 100%; background: linear-gradient(90deg, #d97706, #facc15); transition: width 0.08s ease; }
+    .stim-badge {
+      display: none;
+      margin-top: 2px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: #bef264;
+      background: rgba(132, 204, 22, 0.18);
+      border: 1px solid rgba(132, 204, 22, 0.55);
+      border-radius: 6px;
+      padding: 2px 6px;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .stance-pill {
+      display: none;
+      font-size: 0.6rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 5px;
+      padding: 1px 5px;
+      width: fit-content;
+    }
 
     /* BOTTOM-RIGHT AMMO & WEAPON */
     .hud-bottom-right {
@@ -593,6 +619,13 @@
       color: #fff;
     }
     .w-slot.locked { opacity: 0.45; }
+    .w-slot.bag-btn {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+    }
+    .w-slot.bag-btn:hover { background: rgba(245, 158, 11, 0.35); color: #fff; }
+    .w-slot.empty-slot { opacity: 0.42; font-style: italic; }
 
     /* MOBILE TOUCH CONTROLS */
     .touch-controls {
@@ -603,15 +636,47 @@
       pointer-events: none;
     }
     .viewport-frame.touch-active .touch-controls { display: block; }
-    .viewport-frame.touch-active .hud-bottom-left { bottom: 178px; top: auto; left: 12px; min-width: 126px; padding: 5px 8px; }
+    .viewport-frame.touch-active .hud-bottom-left { bottom: 214px; top: auto; left: 12px; min-width: 126px; padding: 5px 8px; }
     .viewport-frame.touch-active .hud-bottom-right { bottom: 174px; top: auto; right: 12px; padding: 5px 9px; }
     .viewport-frame.touch-active .weapon-hud-ammo { font-size: 1.05rem; }
     .viewport-frame.touch-active .weapon-strip { bottom: 6px; max-width: 62vw; overflow-x: auto; }
     .viewport-frame.touch-active .w-slot { padding: 4px 7px; font-size: 0.62rem; }
-    @media (max-width: 820px) {
+    .touch-left-pills {
+      position: absolute;
+      left: 14px;
+      bottom: 172px;
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+      z-index: 25;
+    }
+    .t-pill {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      touch-action: none;
+      backdrop-filter: blur(6px);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+    .t-pill.active { background: rgba(245, 158, 11, 0.82); border-color: #fde68a; color: #0f172a; }
+    .t-pill.bag-pill { border-color: rgba(245, 158, 11, 0.6); color: #fde68a; }
+    @media (max-width: 960px) {
       .hud-bottom-left { min-width: 118px; padding: 5px 8px; }
       .hud-bottom-right { padding: 5px 8px; }
       .weapon-hud-ammo { font-size: 1.15rem; }
+      .weapon-strip { gap: 3px; padding: 3px; }
+      .w-slot { padding: 4px 7px; font-size: 0.63rem; }
+    }
+    @media (max-width: 720px) {
       .weapon-strip { bottom: 52px; }
     }
 
@@ -833,7 +898,81 @@
       cursor: pointer;
     }
     .ops-buy-btn.secondary { background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.5); color: #7dd3fc; }
+    .ops-buy-btn.gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; }
     .ops-buy-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ops-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .ops-tab-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #cbd5e1;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ops-tab-btn.active {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-color: #bae6fd;
+      color: #fff;
+    }
+    .stat-bars { display: flex; flex-direction: column; gap: 3px; margin: 4px 0; }
+    .stat-bar-row { display: flex; align-items: center; gap: 6px; font-size: 0.66rem; color: #94a3b8; font-family: 'JetBrains Mono', monospace; }
+    .stat-bar-row > span:first-child { width: 32px; }
+    .stat-bar-track { flex: 1; height: 5px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+    .stat-bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); border-radius: 4px; }
+    .slot-assign-row { display: flex; gap: 4px; flex-wrap: wrap; }
+    .slot-mini-btn {
+      flex: 1; min-width: 28px; padding: 4px 5px; border-radius: 6px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+      color: #e2e8f0; font-size: 0.66rem; font-weight: 800; cursor: pointer;
+    }
+    .slot-mini-btn.active { background: #0ea5e9; border-color: #bae6fd; color: #fff; }
+    .loadout-slots-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .loadout-slot-card {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .loadout-slot-card.active { border-color: #facc15; box-shadow: 0 0 12px rgba(250, 204, 21, 0.25); }
+    .loadout-slot-num { font-size: 0.64rem; color: #7dd3fc; font-weight: 900; font-family: 'JetBrains Mono', monospace; }
+    .loadout-slot-name { font-size: 0.78rem; font-weight: 800; color: #fff; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .shop-banner-strip {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 10px;
+      padding: 7px 12px;
+      margin-bottom: 12px;
+      font-size: 0.76rem;
+      color: #a7f3d0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .interact-prompt.shop-prompt {
+      border-color: #10b981;
+      color: #a7f3d0;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.5);
+    }
+    .ops-modal-card { max-width: 780px; }
 
     /* INFO SECTION BELOW */
     .info-grid {
@@ -883,7 +1022,8 @@
       <h1 class="game-brand-title"><i class="fas fa-crosshairs"></i> City Ops 3D: Open-World POV</h1>
       <div class="topbar-controls">
         <button class="pill-btn pill-btn-gold" onclick="openMissionsModal()"><i class="fas fa-flag-checkered"></i> Missions (M)</button>
-        <button class="pill-btn" onclick="openArmoryModal()"><i class="fas fa-shield-halved"></i> Armory (B)</button>
+        <button class="pill-btn" onclick="openArmoryModal()"><i class="fas fa-store"></i> Shop (B)</button>
+        <button class="pill-btn" onclick="openInventoryModal()"><i class="fas fa-backpack"></i> Bag (I)</button>
         <button class="pill-btn" id="btnTimeToggle" onclick="cycleTimeOfDay()"><i class="fas fa-sun"></i> Day</button>
         <button class="pill-btn" id="btnQuality" onclick="cycleQuality()"><i class="fas fa-gauge-high"></i> Balanced</button>
         <button class="pill-btn" id="btnTouchToggle" onclick="toggleTouchHud()"><i class="fas fa-hand-pointer"></i> Touch</button>
@@ -951,7 +1091,8 @@
           <div class="hud-chip" style="color:#f472b6;" id="hudKills"><i class="fas fa-skull"></i> 0</div>
         </div>
         <div class="hud-quick-btns">
-          <button class="hud-mini-btn" onclick="openArmoryModal()">Armory</button>
+          <button class="hud-mini-btn" onclick="openArmoryModal()">Shop</button>
+          <button class="hud-mini-btn" onclick="openInventoryModal()">Bag</button>
           <button class="hud-mini-btn" onclick="togglePause()">Pause</button>
         </div>
       </div>
@@ -960,7 +1101,7 @@
       <div class="event-banner" id="eventBanner">MISSION COMPLETE!</div>
       <button class="interact-prompt" id="interactPrompt" onclick="triggerInteract()"><i class="fas fa-hand"></i> [E] Secure Objective</button>
 
-      <!-- Bottom-Left Health & Armor -->
+      <!-- Bottom-Left Health, Armor & Stamina -->
       <div class="hud-bottom-left">
         <div class="vital-row">
           <i class="fas fa-heart" style="color:#34d399; width:14px;"></i>
@@ -971,6 +1112,15 @@
           <i class="fas fa-shield-halved" style="color:#38bdf8; width:14px;"></i>
           <div class="vital-track"><div class="vital-fill-ar" id="hudArBar" style="width:50%;"></div></div>
           <span id="hudArText" style="width:28px; text-align:right;">50</span>
+        </div>
+        <div class="vital-row">
+          <i class="fas fa-bolt" style="color:#facc15; width:14px;"></i>
+          <div class="vital-track"><div class="vital-fill-st" id="hudStBar" style="width:100%;"></div></div>
+          <span id="hudStText" style="width:28px; text-align:right;">100</span>
+        </div>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <div class="stance-pill" id="hudStancePill">CROUCH</div>
+          <div class="stim-badge" id="hudStimBadge"><i class="fas fa-syringe"></i> STIM <span id="hudStimTimer">12s</span></div>
         </div>
       </div>
 
@@ -990,6 +1140,11 @@
       <!-- Mobile / Tablet Touch Controls -->
       <div class="touch-controls" id="touchControls">
         <div class="touch-look-zone" id="touchLookZone"></div>
+        <div class="touch-left-pills">
+          <button class="t-pill" id="tBtnCrouch" onclick="toggleCrouch()"><i class="fas fa-person-arrow-down-to-line"></i> CRCH</button>
+          <button class="t-pill bag-pill" onclick="openInventoryModal()"><i class="fas fa-bag-shopping"></i> BAG</button>
+          <button class="t-pill" onclick="triggerJump()"><i class="fas fa-arrow-up"></i> JMP</button>
+        </div>
         <div class="touch-joy-zone" id="touchJoyZone"><div class="touch-joy-knob" id="touchJoyKnob"></div></div>
         <div class="touch-actions">
           <button class="t-btn" id="tBtnAds" ontouchstart="event.preventDefault(); setAds(true)" ontouchend="event.preventDefault(); setAds(false)"><i class="fas fa-bullseye"></i><span>ADS</span></button>
@@ -1005,21 +1160,22 @@
         <div class="overlay-panel">
           <h2 class="overlay-title" id="overlayTitle">CITY OPS 3D</h2>
           <p class="overlay-sub" id="overlaySub">
-            First-person POV open-world city shooter featuring real-life landmarks (Skyscrapers, City Bank, Central Park, Gas Station, Industrial Depot, Military Outpost), 5 detailed 3D guns, explodable fuel barrels, and 6 action missions.
+            First-person POV open-world city shooter featuring real-life landmarks, <strong>3 walk-up 3D Gun Shops</strong>, <strong>8 detailed guns</strong>, full <strong>Inventory Backpack &amp; 4-slot Loadout</strong>, crouch/slide &amp; climbable physics, dynamic sky dome &amp; clouds, and 6 action missions.
           </p>
           <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
             <button class="deploy-btn" id="deployBtn" onclick="startOrResumeGame()"><i class="fas fa-play"></i> DEPLOY TO CITY</button>
             <button class="pill-btn pill-btn-gold" style="padding:10px 18px; font-size:0.86rem;" onclick="openMissionsModal()"><i class="fas fa-list-check"></i> Missions</button>
+            <button class="pill-btn" style="padding:10px 18px; font-size:0.86rem;" onclick="openArmoryModal()"><i class="fas fa-store"></i> Gun Shop</button>
           </div>
           <div class="controls-mini-grid">
             <div class="ctrl-chip"><strong>WASD</strong> Move / Walk</div>
             <div class="ctrl-chip"><strong>Mouse / Drag</strong> Look POV</div>
-            <div class="ctrl-chip"><strong>L-Click</strong> Fire Gun</div>
-            <div class="ctrl-chip"><strong>R-Click</strong> ADS / Scope</div>
-            <div class="ctrl-chip"><strong>1–5 / Wheel</strong> Switch Gun</div>
-            <div class="ctrl-chip"><strong>R</strong> Reload &nbsp; <strong>G</strong> Grenade</div>
+            <div class="ctrl-chip"><strong>L-Click</strong> Fire &nbsp; <strong>R-Click</strong> ADS</div>
+            <div class="ctrl-chip"><strong>1–4 / Wheel</strong> Loadout</div>
+            <div class="ctrl-chip"><strong>C / Ctrl</strong> Crouch &amp; Slide</div>
             <div class="ctrl-chip"><strong>Shift</strong> Sprint &nbsp; <strong>Space</strong> Jump</div>
-            <div class="ctrl-chip"><strong>H</strong> Medkit &nbsp; <strong>E</strong> Interact</div>
+            <div class="ctrl-chip"><strong>R</strong> Reload &nbsp; <strong>G</strong> Grenade</div>
+            <div class="ctrl-chip"><strong>H</strong> Heal &nbsp; <strong>J</strong> Stim &nbsp; <strong>I</strong> Bag &nbsp; <strong>E</strong> Shop</div>
           </div>
         </div>
       </div>
@@ -1039,37 +1195,62 @@
         </ul>
       </div>
       <div class="info-box">
-        <h3><i class="fas fa-gun" style="color:#f59e0b;"></i> Arsenal & Tactical Gear</h3>
+        <h3><i class="fas fa-store" style="color:#f59e0b;"></i> 3 Gun Shops &amp; 8-Gun Arsenal</h3>
         <ul>
-          <li><strong>M9 Pistol:</strong> Fast semi-auto sidearm (Free)</li>
-          <li><strong>M4A1 Rifle:</strong> Accurate full-auto with red-dot sight (Free)</li>
-          <li><strong>M870 Shotgun:</strong> 7-pellet close-quarters power ($250)</li>
-          <li><strong>MP5 SMG:</strong> High fire-rate tactical SMG ($400)</li>
-          <li><strong>AWM Sniper:</strong> 3.5× scope overlay & lethal headshots ($650)</li>
+          <li><strong>3 In-World Gun Shops:</strong> Ammu-City (Main Ave), Black Market Arms (Depot), and Tactical Supply (Outpost)</li>
+          <li><strong>8 Firearms:</strong> M9 Pistol, M4A1 Rifle, AK-47 ($200), M870 Shotgun ($250), Desert Eagle .50 ($300), MP5 SMG ($350), AWM Sniper ($550), M249 Heavy LMG ($850)</li>
+          <li><strong>Full Inventory (I):</strong> 4-slot loadout, Gun Locker, Armor Plates, Medkits, Adrenaline Stims &amp; Sellable Valuables</li>
         </ul>
       </div>
       <div class="info-box">
-        <h3><i class="fas fa-mobile-screen-button" style="color:#10b981;"></i> PC, Laptop & Phone Friendly</h3>
+        <h3><i class="fas fa-mobile-screen-button" style="color:#10b981;"></i> Realistic Physics &amp; All Devices</h3>
         <p>
-          Plays smoothly on desktops (Pointer Lock mouse look + fallback drag-to-look & Q/E turning), laptops, tablets, and mobile phones (auto-detected 360° touch joystick, right-side camera drag, hold-to-fire, ADS/scope, reload, grenade & heal buttons). Progress saves automatically in your browser.
+          Features momentum movement, stamina, crouch &amp; tactical slide, climbable 3D surfaces (cars, crates, barriers), landing dip, ejecting brass shell casings, enemy topple deaths, ACES Filmic lighting, sky dome &amp; clouds, plus auto-detected PC &amp; mobile touch controls.
         </p>
       </div>
     </div>
   </main>
 
-  <!-- Armory Modal -->
+  <!-- Gun Shop / Armory Modal (Tabbed) -->
   <div class="ops-modal" id="armoryModal" onclick="if(event.target===this) closeOpsModal('armoryModal')">
     <div class="ops-modal-card">
       <div class="ops-modal-head">
-        <h3><i class="fas fa-shield-halved" style="color:#38bdf8;"></i> Tactical Armory & Upgrades <span class="hud-chip" id="armoryCash">$0</span></h3>
+        <h3><i class="fas fa-store" style="color:#10b981;"></i> <span id="shopModalTitle">Ammu-City Gun Shop</span> <span class="hud-chip" id="armoryCash">$0</span></h3>
         <button class="modal-close-x" onclick="closeOpsModal('armoryModal')">&times;</button>
       </div>
-      <h4 style="margin:0 0 8px; color:#94a3b8; font-size:0.8rem; text-transform:uppercase;">Weapons</h4>
-      <div class="ops-grid" id="armoryWeaponsGrid"></div>
-      <h4 style="margin:16px 0 8px; color:#94a3b8; font-size:0.8rem; text-transform:uppercase;">Gear & Supplies</h4>
-      <div class="ops-grid" id="armoryGearGrid"></div>
-      <h4 style="margin:16px 0 8px; color:#94a3b8; font-size:0.8rem; text-transform:uppercase;">Permanent Upgrades</h4>
-      <div class="ops-grid" id="armoryUpgradesGrid"></div>
+      <div class="shop-banner-strip" id="shopLocationStrip">
+        <span><i class="fas fa-location-dot"></i> Walk up to any green <strong>$</strong> storefront in the city or press <strong>B</strong> anytime.</span>
+        <button class="ops-buy-btn secondary" style="padding:4px 10px; font-size:0.7rem;" onclick="openInventoryModal()">Open Bag (I)</button>
+      </div>
+      <div class="ops-tabs">
+        <button class="ops-tab-btn active" id="shopTabWeapons" onclick="window.__ops.setShopTab('weapons')"><i class="fas fa-gun"></i> Weapons (8)</button>
+        <button class="ops-tab-btn" id="shopTabGear" onclick="window.__ops.setShopTab('gear')"><i class="fas fa-box-open"></i> Ammo &amp; Gear</button>
+        <button class="ops-tab-btn" id="shopTabUpgrades" onclick="window.__ops.setShopTab('upgrades')"><i class="fas fa-arrow-up-right-dots"></i> Upgrades</button>
+      </div>
+      <div id="shopPanelWeapons"><div class="ops-grid" id="armoryWeaponsGrid"></div></div>
+      <div id="shopPanelGear" style="display:none;"><div class="ops-grid" id="armoryGearGrid"></div></div>
+      <div id="shopPanelUpgrades" style="display:none;"><div class="ops-grid" id="armoryUpgradesGrid"></div></div>
+    </div>
+  </div>
+
+  <!-- Inventory / Backpack Modal -->
+  <div class="ops-modal" id="inventoryModal" onclick="if(event.target===this) closeOpsModal('inventoryModal')">
+    <div class="ops-modal-card">
+      <div class="ops-modal-head">
+        <h3><i class="fas fa-backpack" style="color:#f59e0b;"></i> Inventory &amp; Loadout <span class="hud-chip" id="invCash">$0</span></h3>
+        <button class="modal-close-x" onclick="closeOpsModal('inventoryModal')">&times;</button>
+      </div>
+      <h4 style="margin:0 0 8px; color:#7dd3fc; font-size:0.76rem; text-transform:uppercase; letter-spacing:0.06em;">Active 4-Slot Loadout (Keys 1–4)</h4>
+      <div class="loadout-slots-bar" id="invLoadoutBar"></div>
+      <h4 style="margin:12px 0 8px; color:#94a3b8; font-size:0.76rem; text-transform:uppercase; letter-spacing:0.06em;">Gun Locker</h4>
+      <div class="ops-grid" id="invWeaponsGrid"></div>
+      <h4 style="margin:16px 0 8px; color:#94a3b8; font-size:0.76rem; text-transform:uppercase; letter-spacing:0.06em;">Backpack Supplies &amp; Ammo</h4>
+      <div class="ops-grid" id="invSuppliesGrid"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin:16px 0 8px; flex-wrap:wrap;">
+        <h4 style="margin:0; color:#fde68a; font-size:0.76rem; text-transform:uppercase; letter-spacing:0.06em;">Loot &amp; Sellable Valuables</h4>
+        <button class="ops-buy-btn gold" id="sellAllValuablesBtn" onclick="window.__ops.sellAllValuables()">Sell All Valuables</button>
+      </div>
+      <div class="ops-grid" id="invValuablesGrid"></div>
     </div>
   </div>
 
@@ -1103,31 +1284,76 @@
     // =========================================================================
     // 1. PERSISTENT SAVE STATE & CONFIG
     // =========================================================================
-    const SAVE_KEY = 'cityops_3d_save_v1';
+    const SAVE_KEY = 'cityops_3d_save_v2';
+    const LEGACY_SAVE_KEY = 'cityops_3d_save_v1';
+    const DEFAULT_INVENTORY = () => ({
+      meds: 2,
+      armorPlates: 1,
+      stims: 1,
+      nades: 3,
+      valuables: { watch: 0, drive: 0, badge: 0 }
+    });
     const DEFAULT_SAVE = {
-      cash: 150,
+      cash: 250,
       unlockedWeapons: ['pistol', 'rifle'],
+      loadout: ['pistol', 'rifle', null, null],
+      inventory: DEFAULT_INVENTORY(),
       completedMissions: [],
       kills: 0,
       headshots: 0,
       upgDamage: 0,
+      upgMag: 0,
+      upgRecoil: 0,
       upgReload: 0,
       upgHealth: 0
     };
 
+    function sanitizeLoadout(rawLoadout, unlocked) {
+      const out = [null, null, null, null];
+      if (Array.isArray(rawLoadout)) {
+        for (let i = 0; i < 4; i++) {
+          const id = rawLoadout[i];
+          if (id && unlocked.includes(id) && !out.includes(id)) out[i] = id;
+        }
+      }
+      if (!out.some(Boolean)) {
+        out[0] = unlocked[0] || 'pistol';
+        if (unlocked[1]) out[1] = unlocked[1];
+      }
+      return out;
+    }
+
     function loadSave() {
       try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return { ...DEFAULT_SAVE };
+        let raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) raw = localStorage.getItem(LEGACY_SAVE_KEY);
+        if (!raw) return { ...DEFAULT_SAVE, loadout: [...DEFAULT_SAVE.loadout], inventory: DEFAULT_INVENTORY() };
         const parsed = JSON.parse(raw);
+        const unlocked = Array.isArray(parsed.unlockedWeapons)
+          ? Array.from(new Set(['pistol', 'rifle', ...parsed.unlockedWeapons]))
+          : ['pistol', 'rifle'];
+        const rawInv = parsed.inventory || {};
+        const rawVal = rawInv.valuables || {};
         return {
           ...DEFAULT_SAVE,
           ...parsed,
-          unlockedWeapons: Array.isArray(parsed.unlockedWeapons) ? Array.from(new Set(['pistol', 'rifle', ...parsed.unlockedWeapons])) : ['pistol', 'rifle'],
+          unlockedWeapons: unlocked,
+          loadout: sanitizeLoadout(parsed.loadout, unlocked),
+          inventory: {
+            meds: typeof rawInv.meds === 'number' ? rawInv.meds : 2,
+            armorPlates: typeof rawInv.armorPlates === 'number' ? rawInv.armorPlates : 1,
+            stims: typeof rawInv.stims === 'number' ? rawInv.stims : 1,
+            nades: typeof rawInv.nades === 'number' ? rawInv.nades : 3,
+            valuables: {
+              watch: rawVal.watch || 0,
+              drive: rawVal.drive || 0,
+              badge: rawVal.badge || 0
+            }
+          },
           completedMissions: Array.isArray(parsed.completedMissions) ? parsed.completedMissions : []
         };
       } catch (_) {
-        return { ...DEFAULT_SAVE };
+        return { ...DEFAULT_SAVE, loadout: [...DEFAULT_SAVE.loadout], inventory: DEFAULT_INVENTORY() };
       }
     }
 
@@ -1136,13 +1362,28 @@
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {}
     }
 
-    // Weapons Blueprint
+    // 8-Gun Arsenal Blueprint
     const WEAPONS = [
-      { id: 'pistol',  key: '1', name: 'M9 Pistol',    short: 'M9',    cost: 0,   mag: 15, reserve: 90,  dmg: 28, rof: 0.22, reload: 1.05, auto: false, pellets: 1, spread: 0.014, adsFov: 60, recoil: 0.032, sfx: 'pistol' },
-      { id: 'rifle',   key: '2', name: 'M4A1 Rifle',   short: 'M4A1',  cost: 0,   mag: 30, reserve: 150, dmg: 30, rof: 0.105, reload: 1.45, auto: true,  pellets: 1, spread: 0.018, adsFov: 52, recoil: 0.022, sfx: 'rifle' },
-      { id: 'shotgun', key: '3', name: 'M870 Shotgun', short: 'M870',  cost: 250, mag: 8,  reserve: 48,  dmg: 18, rof: 0.68, reload: 1.75, auto: false, pellets: 7, spread: 0.075, adsFov: 62, recoil: 0.075, sfx: 'shotgun' },
-      { id: 'smg',     key: '4', name: 'MP5 SMG',      short: 'MP5',   cost: 400, mag: 32, reserve: 192, dmg: 22, rof: 0.072, reload: 1.25, auto: true,  pellets: 1, spread: 0.028, adsFov: 56, recoil: 0.016, sfx: 'smg' },
-      { id: 'sniper',  key: '5', name: 'AWM Sniper',   short: 'AWM',   cost: 650, mag: 5,  reserve: 30,  dmg: 118, rof: 1.05, reload: 2.0,  auto: false, pellets: 1, spread: 0.002, adsFov: 21, recoil: 0.095, sfx: 'sniper', scope: true }
+      { id: 'pistol',  name: 'M9 Tactical Pistol',  short: 'M9',     cost: 0,   mag: 15, reserve: 90,  dmg: 28,  rof: 0.22,  reload: 1.05, auto: false, pellets: 1, spread: 0.014, adsFov: 60, recoil: 0.032, sfx: 'pistol',  shell: 'brass', desc: 'Crisp semi-auto sidearm with fast draw.' },
+      { id: 'rifle',   name: 'M4A1 Assault Rifle',  short: 'M4A1',   cost: 0,   mag: 30, reserve: 150, dmg: 30,  rof: 0.105, reload: 1.45, auto: true,  pellets: 1, spread: 0.018, adsFov: 52, recoil: 0.022, sfx: 'rifle',   shell: 'brass', desc: 'Balanced full-auto rifle with red-dot sight.' },
+      { id: 'ak47',    name: 'AK-47 Kalashnikov',   short: 'AK-47',  cost: 200, mag: 30, reserve: 150, dmg: 38,  rof: 0.118, reload: 1.60, auto: true,  pellets: 1, spread: 0.022, adsFov: 54, recoil: 0.036, sfx: 'ak47',    shell: 'brass', desc: 'Hard-hitting wood-stock assault rifle.' },
+      { id: 'shotgun', name: 'M870 Combat Shotgun', short: 'M870',   cost: 250, mag: 8,  reserve: 48,  dmg: 18,  rof: 0.68,  reload: 1.75, auto: false, pellets: 7, spread: 0.075, adsFov: 62, recoil: 0.075, sfx: 'shotgun', shell: 'red',   desc: 'Devastating 7-pellet close-range pump.' },
+      { id: 'deagle',  name: 'Desert Eagle .50',    short: 'Deagle', cost: 300, mag: 7,  reserve: 42,  dmg: 68,  rof: 0.34,  reload: 1.35, auto: false, pellets: 1, spread: 0.010, adsFov: 58, recoil: 0.068, sfx: 'deagle',  shell: 'brass', desc: 'Chrome hand-cannon built for headshots.' },
+      { id: 'smg',     name: 'MP5 Tactical SMG',    short: 'MP5',    cost: 350, mag: 32, reserve: 192, dmg: 23,  rof: 0.070, reload: 1.25, auto: true,  pellets: 1, spread: 0.026, adsFov: 56, recoil: 0.016, sfx: 'smg',     shell: 'brass', desc: 'Blistering rate of fire for street fights.' },
+      { id: 'sniper',  name: 'AWM Precision Sniper',short: 'AWM',    cost: 550, mag: 5,  reserve: 30,  dmg: 125, rof: 1.05,  reload: 2.00, auto: false, pellets: 1, spread: 0.002, adsFov: 21, recoil: 0.095, sfx: 'sniper',  shell: 'brass', scope: true, desc: '3.5× tactical scope & lethal one-shot crits.' },
+      { id: 'lmg',     name: 'M249 Heavy LMG',      short: 'M249',   cost: 850, mag: 80, reserve: 240, dmg: 32,  rof: 0.088, reload: 2.65, auto: true,  pellets: 1, spread: 0.030, adsFov: 55, recoil: 0.028, sfx: 'lmg',     shell: 'brass', desc: '80-round belt-fed suppression monster.' }
+    ];
+
+    const VALUABLE_DEFS = [
+      { key: 'watch', name: 'Syndicate Watch', value: 60,  icon: 'fa-clock', color: '#38bdf8', desc: 'Recovered luxury timepiece from patrol units.' },
+      { key: 'drive', name: 'Encrypted Drive', value: 95,  icon: 'fa-hard-drive', color: '#a78bfa', desc: 'High-value intel flash drive dropped by enforcers.' },
+      { key: 'badge', name: 'Boss Gold Badge', value: 250, icon: 'fa-medal', color: '#facc15', desc: 'Rare trophy dropped by the Syndicate Commander.' }
+    ];
+
+    const SHOP_LOCATIONS = [
+      { id: 'ammucity', name: 'Ammu-City Gun Shop',   sign: 'AMMU-CITY GUNS',    x: 13.5, z: -13.5, rotY: 0,           padX: 13.5, padZ: -8.9, accent: 0x10b981, signBg: '#064e3b', signFg: '#6ee7b7' },
+      { id: 'blackmkt', name: 'Black Market Arms',    sign: 'BLACK MARKET ARMS', x: -69,  z: 12,    rotY: Math.PI,     padX: -69,  padZ: 7.4,  accent: 0xf59e0b, signBg: '#451a03', signFg: '#fde68a' },
+      { id: 'tacsup',   name: 'Tactical Supply Store',sign: 'TACTICAL SUPPLY',   x: 69,   z: -12,   rotY: 0,           padX: 69,   padZ: -7.4, accent: 0x38bdf8, signBg: '#0c4a6e', signFg: '#bae6fd' }
     ];
 
     // 6 Escalating Story Missions
@@ -1192,9 +1433,12 @@
         const cfg = {
           pistol:  { f: 1400, dur: 0.11, vol: 0.25, pitch: 180 },
           rifle:   { f: 1100, dur: 0.14, vol: 0.30, pitch: 140 },
+          ak47:    { f: 860,  dur: 0.16, vol: 0.34, pitch: 108 },
           shotgun: { f: 650,  dur: 0.28, vol: 0.42, pitch: 85  },
+          deagle:  { f: 980,  dur: 0.22, vol: 0.40, pitch: 105 },
           smg:     { f: 1650, dur: 0.08, vol: 0.22, pitch: 210 },
-          sniper:  { f: 800,  dur: 0.38, vol: 0.46, pitch: 65  }
+          sniper:  { f: 800,  dur: 0.38, vol: 0.46, pitch: 65  },
+          lmg:     { f: 920,  dur: 0.15, vol: 0.33, pitch: 122 }
         }[type] || { f: 1100, dur: 0.14, vol: 0.28, pitch: 140 };
 
         filt.type = 'bandpass';
@@ -1255,6 +1499,42 @@
       },
       reload() { this.tone(420, 680, 0.09, 0.1, 'triangle'); setTimeout(() => this.tone(680, 520, 0.08, 0.1, 'triangle'), 160); },
       pickup() { this.tone(660, 1080, 0.12, 0.15, 'sine'); },
+      cash() { this.tone(880, 1320, 0.09, 0.14, 'triangle'); setTimeout(() => this.tone(1320, 1760, 0.13, 0.13, 'sine'), 65); },
+      footstep(heavy = false) {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.getNoise();
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.setValueAtTime(heavy ? 320 : 480, t);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(heavy ? 0.085 : 0.045, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+        src.connect(filt); filt.connect(g); g.connect(this.ctx.destination);
+        src.start(t); src.stop(t + 0.07);
+      },
+      land(strength = 1) {
+        const v = Math.min(0.24, 0.08 + strength * 0.08);
+        this.tone(115, 42, 0.14, v, 'triangle');
+        this.footstep(true);
+      },
+      slide() {
+        if (this.muted || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.getNoise();
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(780, t);
+        filt.frequency.exponentialRampToValueAtTime(340, t + 0.36);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+        src.connect(filt); filt.connect(g); g.connect(this.ctx.destination);
+        src.start(t); src.stop(t + 0.4);
+      },
+      stim() { [440, 660, 990].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.15, 0.14, 0.13, 'sawtooth'), i * 65)); },
       missionDone() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.02, 0.22, 0.16, 'triangle'), i * 110)); }
     };
 
@@ -1278,9 +1558,9 @@
     }
 
     const QUALITY_MODES = [
-      { label: 'Balanced', pr: () => Math.min(window.devicePixelRatio || 1, 1.5), shadows: true },
-      { label: 'High',     pr: () => Math.min(window.devicePixelRatio || 1, 2.0), shadows: true },
-      { label: 'Fast',     pr: () => 1.0, shadows: false }
+      { label: 'Balanced', pr: () => Math.min(window.devicePixelRatio || 1, 1.5), shadows: true, shadowSize: 1024 },
+      { label: 'High',     pr: () => Math.min(window.devicePixelRatio || 1, 2.0), shadows: true, shadowSize: 2048 },
+      { label: 'Fast',     pr: () => 1.0, shadows: false, shadowSize: 512 }
     ];
     let qualityIdx = 0;
 
@@ -1296,14 +1576,84 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
     resizeRenderer();
     window.addEventListener('resize', resizeRenderer);
 
+    // Sky Dome Procedural Textures (Day / Sunset / Starry Night)
+    function makeSkyTex(stops, withStars = false) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      stops.forEach(([pos, col]) => g.addColorStop(pos, col));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 256);
+      if (withStars) {
+        for (let i = 0; i < 240; i++) {
+          const sx = Math.random() * 512;
+          const sy = Math.random() * 145;
+          const sr = Math.random() > 0.85 ? 1.8 : 0.9;
+          ctx.fillStyle = `rgba(255,255,255,${0.4 + Math.random() * 0.6})`;
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    const skyTexMap = {
+      day:    makeSkyTex([[0, '#1d6fb8'], [0.42, '#5caee8'], [0.58, '#b6def8'], [1, '#d8eefc']], false),
+      sunset: makeSkyTex([[0, '#2a1f52'], [0.34, '#8b3e62'], [0.5, '#e07a52'], [0.62, '#ffb86c'], [1, '#6b3a42']], false),
+      night:  makeSkyTex([[0, '#030612'], [0.4, '#0b1834'], [0.6, '#142442'], [1, '#091120']], true)
+    };
+
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(280, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTexMap.day, side: THREE.BackSide, depthWrite: false, fog: false })
+    );
+    scene.add(skyDome);
+
+    // Glowing Sun / Moon Sphere & Halo
+    const celestBody = new THREE.Mesh(
+      new THREE.SphereGeometry(11, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfff8c4, fog: false })
+    );
+    const celestHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(20, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0.24, fog: false, depthWrite: false })
+    );
+    celestBody.add(celestHalo);
+    scene.add(celestBody);
+
+    // 14 Drifting Multi-Puff 3D Clouds
+    const clouds = [];
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, fog: true });
+    for (let i = 0; i < 14; i++) {
+      const cg = new THREE.Group();
+      const puffs = 3 + (i % 3);
+      for (let p = 0; p < puffs; p++) {
+        const rx = (p - (puffs - 1) / 2) * (5 + Math.random() * 2.5);
+        const ry = (Math.random() - 0.5) * 1.8;
+        const rz = (Math.random() - 0.5) * 3.5;
+        const m = new THREE.Mesh(new THREE.DodecahedronGeometry(3.8 + Math.random() * 2.8, 1), cloudMat);
+        m.scale.set(1.5, 0.58, 1.15);
+        m.position.set(rx, ry, rz);
+        cg.add(m);
+      }
+      cg.position.set((Math.random() - 0.5) * 300, 64 + Math.random() * 22, (Math.random() - 0.5) * 280);
+      cg.userData.speed = 1.6 + Math.random() * 1.8;
+      scene.add(cg);
+      clouds.push(cg);
+    }
+
     // Lighting
-    const hemiLight = new THREE.HemisphereLight(0xdff2ff, 0x3b444b, 0.85);
+    const hemiLight = new THREE.HemisphereLight(0xdff2ff, 0x3b444b, 0.88);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff6e0, 1.15);
+    const sunLight = new THREE.DirectionalLight(0xfff6e0, 1.18);
     sunLight.position.set(85, 130, 55);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 1024;
@@ -1318,21 +1668,29 @@
     const nightLampMeshes = [];
     const nightPointLights = [];
     const emissiveWindowMats = [];
+    const shopSignMeshes = [];
 
     const TIME_MODES = ['day', 'sunset', 'night'];
     let timeIdx = 0;
     function applyTimeOfDay(mode) {
       const btn = document.getElementById('btnTimeToggle');
+      skyDome.material.map = skyTexMap[mode] || skyTexMap.day;
+      skyDome.material.needsUpdate = true;
       if (mode === 'day') {
         scene.background.setHex(0x8ec5f0);
         scene.fog.color.setHex(0x9ecce8);
-        scene.fog.density = 0.0046;
+        scene.fog.density = 0.0040;
         sunLight.color.setHex(0xfff6e0);
-        sunLight.intensity = 1.15;
+        sunLight.intensity = 1.18;
         sunLight.position.set(85, 130, 55);
+        celestBody.material.color.setHex(0xfffbe0);
+        celestHalo.material.color.setHex(0xffe082);
+        celestHalo.material.opacity = 0.24;
+        cloudMat.color.setHex(0xffffff);
+        renderer.toneMappingExposure = 1.12;
         hemiLight.color.setHex(0xe0f2fe);
         hemiLight.groundColor.setHex(0x475569);
-        hemiLight.intensity = 0.85;
+        hemiLight.intensity = 0.88;
         nightLampMeshes.forEach(m => m.material.emissiveIntensity = 0.15);
         nightPointLights.forEach(l => l.intensity = 0);
         emissiveWindowMats.forEach(m => m.emissiveIntensity = 0.08);
@@ -1340,32 +1698,43 @@
       } else if (mode === 'sunset') {
         scene.background.setHex(0xd97757);
         scene.fog.color.setHex(0xc96f55);
-        scene.fog.density = 0.0058;
+        scene.fog.density = 0.0052;
         sunLight.color.setHex(0xffb470);
-        sunLight.intensity = 1.05;
-        sunLight.position.set(-110, 42, 70);
+        sunLight.intensity = 1.08;
+        sunLight.position.set(-125, 42, 75);
+        celestBody.material.color.setHex(0xff8c42);
+        celestHalo.material.color.setHex(0xff5e3a);
+        celestHalo.material.opacity = 0.34;
+        cloudMat.color.setHex(0xffcfa3);
+        renderer.toneMappingExposure = 1.08;
         hemiLight.color.setHex(0xffd0a0);
         hemiLight.groundColor.setHex(0x3b2f4a);
-        hemiLight.intensity = 0.62;
+        hemiLight.intensity = 0.65;
         nightLampMeshes.forEach(m => m.material.emissiveIntensity = 0.9);
-        nightPointLights.forEach(l => l.intensity = 0.8);
+        nightPointLights.forEach(l => l.intensity = 0.85);
         emissiveWindowMats.forEach(m => m.emissiveIntensity = 0.45);
         if (btn) btn.innerHTML = '<i class="fas fa-cloud-sun"></i> Sunset';
       } else {
         scene.background.setHex(0x0b152a);
         scene.fog.color.setHex(0x0f1c36);
-        scene.fog.density = 0.0072;
+        scene.fog.density = 0.0064;
         sunLight.color.setHex(0x93c5fd);
-        sunLight.intensity = 0.42;
-        sunLight.position.set(50, 110, -70);
+        sunLight.intensity = 0.48;
+        sunLight.position.set(55, 115, -75);
+        celestBody.material.color.setHex(0xe2e8f0);
+        celestHalo.material.color.setHex(0x93c5fd);
+        celestHalo.material.opacity = 0.22;
+        cloudMat.color.setHex(0x334155);
+        renderer.toneMappingExposure = 1.18;
         hemiLight.color.setHex(0x334155);
         hemiLight.groundColor.setHex(0x0f172a);
-        hemiLight.intensity = 0.42;
+        hemiLight.intensity = 0.46;
         nightLampMeshes.forEach(m => m.material.emissiveIntensity = 2.0);
-        nightPointLights.forEach(l => l.intensity = 1.6);
+        nightPointLights.forEach(l => l.intensity = 1.65);
         emissiveWindowMats.forEach(m => m.emissiveIntensity = 0.85);
         if (btn) btn.innerHTML = '<i class="fas fa-moon"></i> Night';
       }
+      celestBody.position.copy(sunLight.position).normalize().multiplyScalar(230);
     }
 
     // =========================================================================
@@ -1384,49 +1753,84 @@
     }
 
     function createCityTextures() {
+      const asphaltTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#242b34';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 1800; i++) {
+          const v = 26 + Math.floor(Math.random() * 28);
+          ctx.fillStyle = `rgb(${v},${v + 4},${v + 9})`;
+          ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+        }
+        // Subtle tire wear tracks
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        ctx.fillRect(0, 56, w, 26);
+        ctx.fillRect(0, 174, w, 26);
+        // Subtle crack detail
+        ctx.strokeStyle = 'rgba(15,23,42,0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(40, 20); ctx.lineTo(54, 48); ctx.lineTo(48, 72); ctx.stroke();
+      }, 6, 1);
+
       const glassTex = makeCanvasTex(256, 256, (ctx, w, h) => {
-        ctx.fillStyle = '#1e3a5f';
+        ctx.fillStyle = '#14263f';
         ctx.fillRect(0, 0, w, h);
         for (let y = 0; y < h; y += 32) {
+          // Architectural spandrel band
+          ctx.fillStyle = '#0f1c2e';
+          ctx.fillRect(0, y, w, 5);
           for (let x = 0; x < w; x += 32) {
-            const lit = Math.random() > 0.45;
-            const grad = ctx.createLinearGradient(x, y, x + 28, y + 26);
-            if (lit) {
-              grad.addColorStop(0, '#bae6fd');
-              grad.addColorStop(1, '#38bdf8');
+            const rnd = Math.random();
+            const grad = ctx.createLinearGradient(x, y + 5, x + 28, y + 30);
+            if (rnd > 0.62) {
+              grad.addColorStop(0, '#e0f2fe');
+              grad.addColorStop(0.5, '#7dd3fc');
+              grad.addColorStop(1, '#0284c7');
+            } else if (rnd > 0.42) {
+              grad.addColorStop(0, '#fef3c7');
+              grad.addColorStop(1, '#d97706');
             } else {
               grad.addColorStop(0, '#334155');
               grad.addColorStop(1, '#1e293b');
             }
             ctx.fillStyle = grad;
-            ctx.fillRect(x + 3, y + 4, 26, 24);
-            ctx.fillStyle = 'rgba(255,255,255,0.22)';
-            ctx.fillRect(x + 5, y + 6, 8, 20);
+            ctx.fillRect(x + 2, y + 6, 28, 24);
+            // Mullion & reflective sheen
+            ctx.fillStyle = 'rgba(255,255,255,0.24)';
+            ctx.fillRect(x + 4, y + 7, 7, 21);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(x + 15, y + 6, 2, 24);
           }
         }
       });
 
       const brickTex = makeCanvasTex(256, 256, (ctx, w, h) => {
-        ctx.fillStyle = '#9a4d3a';
+        ctx.fillStyle = '#7c3d2d';
         ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = '#b45b45';
+        const shades = ['#9f4e3a', '#b35c46', '#8f4331', '#a65440'];
         for (let y = 0; y < h; y += 12) {
           const off = (y / 12) % 2 === 0 ? 0 : 12;
           for (let x = -12; x < w; x += 24) {
+            ctx.fillStyle = shades[(Math.abs(x + y)) % shades.length];
             ctx.fillRect(x + off + 1, y + 1, 21, 9);
           }
         }
-        // Windows
+        // Cornice band at top
+        ctx.fillStyle = '#d6d3d1';
+        ctx.fillRect(0, 0, w, 8);
+        // Windows with sills & lintels
         for (let r = 0; r < 4; r++) {
           for (let c = 0; c < 4; c++) {
-            const wx = c * 64 + 14, wy = r * 64 + 14;
-            ctx.fillStyle = '#e5e7eb';
-            ctx.fillRect(wx - 2, wy - 2, 40, 42);
-            ctx.fillStyle = Math.random() > 0.35 ? '#1f2937' : '#fef08a';
-            ctx.fillRect(wx, wy, 36, 36);
+            const wx = c * 64 + 14, wy = r * 64 + 15;
+            ctx.fillStyle = '#e7e5e4';
+            ctx.fillRect(wx - 3, wy - 4, 42, 6);
+            ctx.fillRect(wx - 3, wy + 36, 42, 5);
+            ctx.fillStyle = '#1f2937';
+            ctx.fillRect(wx - 1, wy + 1, 38, 35);
+            ctx.fillStyle = Math.random() > 0.32 ? '#334155' : '#fde68a';
+            ctx.fillRect(wx + 1, wy + 3, 34, 31);
             ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(wx + 17, wy, 2, 36);
-            ctx.fillRect(wx, wy + 17, 36, 2);
+            ctx.fillRect(wx + 17, wy + 2, 2, 33);
+            ctx.fillRect(wx + 1, wy + 17, 34, 2);
           }
         }
       });
@@ -1511,7 +1915,7 @@
         ctx.fillRect(w/2 - 44, h/2 - 10, 88, 20);
       });
 
-      return { glassTex, brickTex, bankStoneTex, warehouseTex, sidewalkTex, grassTex, containerTex, signTex, helipadTex };
+      return { asphaltTex, glassTex, brickTex, bankStoneTex, warehouseTex, sidewalkTex, grassTex, containerTex, signTex, helipadTex };
     }
 
     const TEX = createCityTextures();
@@ -1551,14 +1955,21 @@
     }
 
     function addRoadStrip(x, z, w, d, axis) {
-      const mat = new THREE.MeshStandardMaterial({ color: 0x262d36, roughness: 0.92 });
+      const roadTex = TEX.asphaltTex.clone();
+      roadTex.needsUpdate = true;
+      roadTex.wrapS = THREE.RepeatWrapping;
+      roadTex.wrapT = THREE.RepeatWrapping;
+      if (axis === 'x') roadTex.repeat.set(Math.max(1, w / 28), 1);
+      else roadTex.repeat.set(1, Math.max(1, d / 28));
+      const mat = new THREE.MeshStandardMaterial({ map: roadTex, color: 0xd1d5db, roughness: 0.94 });
       const strip = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), mat);
       strip.position.set(x, 0.04, z);
       strip.receiveShadow = true;
       WORLD_GROUP.add(strip);
 
-      // Dashed yellow center lines
+      // Dashed yellow center lines & crisp white edge markings
       const dashMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+      const edgeMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
       if (axis === 'x') {
         for (let lx = x - w / 2 + 4; lx < x + w / 2 - 4; lx += 8) {
           const dash = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.25), dashMat);
@@ -1566,6 +1977,11 @@
           dash.position.set(lx, 0.09, z);
           WORLD_GROUP.add(dash);
         }
+        [-d / 2 + 0.55, d / 2 - 0.55].forEach(ez => {
+          const edge = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.16), edgeMat);
+          edge.rotation.x = -Math.PI / 2; edge.position.set(x, 0.088, z + ez);
+          WORLD_GROUP.add(edge);
+        });
       } else {
         for (let lz = z - d / 2 + 4; lz < z + d / 2 - 4; lz += 8) {
           const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 4), dashMat);
@@ -1573,6 +1989,11 @@
           dash.position.set(x, 0.09, lz);
           WORLD_GROUP.add(dash);
         }
+        [-w / 2 + 0.55, w / 2 - 0.55].forEach(ex => {
+          const edge = new THREE.Mesh(new THREE.PlaneGeometry(0.16, d), edgeMat);
+          edge.rotation.x = -Math.PI / 2; edge.position.set(x + ex, 0.088, z);
+          WORLD_GROUP.add(edge);
+        });
       }
     }
 
@@ -1789,6 +2210,15 @@
       const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 2.8, 12), fStone);
       spire.position.set(-30, 1.4, -30); WORLD_GROUP.add(spire);
       registerBoxCollider(-30, 1.0, -30, 7.6, 2.2, 7.6, 'prop');
+      // Animated fountain water droplets (stored globally on window-scoped array)
+      const dropMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.85 });
+      for (let i = 0; i < 18; i++) {
+        const ang = (i / 18) * Math.PI * 2;
+        const dm = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), dropMat);
+        dm.position.set(-30, 2.8, -30);
+        WORLD_GROUP.add(dm);
+        fountainDrops.push({ mesh: dm, ang, phase: Math.random() });
+      }
       [[-41, -41], [-19, -41], [-41, -19], [-19, -19], [-36, -42], [-24, -42]].forEach(([tx, tz], i) => addTree(tx, tz, 0.9 + (i % 2) * 0.25));
       // Park Benches
       const benchMat = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.9 });
@@ -1890,7 +2320,7 @@
 
       // Street Cover Barriers & Parked Real-Life Cars
       const barrierMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.95 });
-      [[-12, 5], [12, -5], [-42, 4], [42, -4], [5, -24], [-5, 24]].forEach(([bx, bz]) => {
+      [[-12, 5], [19, -5], [-42, 4], [42, -4], [5, -24], [-5, 24]].forEach(([bx, bz]) => {
         addSolidBox(bx, 0, bz, 3.2, 1.05, 0.75, barrierMat, { kind: 'cover' });
       });
 
@@ -1903,12 +2333,99 @@
       addVehicle(-30, 4.5, Math.PI / 2, 0x0f172a, 'suv');
       addVehicle(36, -4.5, -Math.PI / 2, 0xe11d48, 'sedan');
 
+      // 3 Walk-Up 3D In-World Gun Shops
+      SHOP_LOCATIONS.forEach(addGunShop);
+
       // Outer Perimeter Concrete Wall
       const pMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.95 });
       addSolidBox(0, 0, -WORLD_HALF, WORLD_HALF * 2, 5, 2, pMat);
       addSolidBox(0, 0, WORLD_HALF, WORLD_HALF * 2, 5, 2, pMat);
       addSolidBox(-WORLD_HALF, 0, 0, 2, 5, WORLD_HALF * 2, pMat);
       addSolidBox(WORLD_HALF, 0, 0, 2, 5, WORLD_HALF * 2, pMat);
+    }
+
+    const fountainDrops = [];
+    const gunShops = [];
+
+    function addGunShop(def) {
+      const g = new THREE.Group();
+      const w = 7.8, h = 4.9, d = 5.8;
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.2 });
+      const interiorMat = new THREE.MeshStandardMaterial({ color: 0x262f3e, emissive: 0x0f172a, emissiveIntensity: 0.35, roughness: 0.9 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.28, metalness: 0.7, roughness: 0.1 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: def.accent, emissive: def.accent, emissiveIntensity: 0.65, roughness: 0.35 });
+      const counterMat = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.75 });
+      const rackMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.3 });
+
+      // Main shell (back + sides + roof + floor)
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, d), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      floor.position.set(0, 0.1, 0); g.add(floor);
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.45), interiorMat);
+      backWall.position.set(0, h / 2, -d / 2 + 0.22); backWall.castShadow = true; g.add(backWall);
+      const lWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, d), bodyMat);
+      lWall.position.set(-w / 2 + 0.22, h / 2, 0); lWall.castShadow = true; g.add(lWall);
+      const rWall = lWall.clone(); rWall.position.x = w / 2 - 0.22; g.add(rWall);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.65, d + 0.9), bodyMat);
+      roof.position.set(0, h + 0.15, 0.2); roof.castShadow = true; g.add(roof);
+      // Glowing awning trim
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.28, 1.5), accentMat);
+      awning.position.set(0, h - 1.15, d / 2 + 0.55); g.add(awning);
+
+      // Front glass storefront
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(w - 1.1, h - 1.55, 0.12), glassMat);
+      glass.position.set(0, (h - 1.55) / 2 + 0.2, d / 2 - 0.15); g.add(glass);
+
+      // Interior counter + display gun silhouettes mounted on back wall
+      const counter = new THREE.Mesh(new THREE.BoxGeometry(w - 2.0, 1.0, 0.9), counterMat);
+      counter.position.set(0, 0.7, 0.4); g.add(counter);
+      for (let i = -2; i <= 2; i++) {
+        const gunSil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.1), rackMat);
+        gunSil.position.set(i * 1.25, 2.55 + (i % 2) * 0.55, -d / 2 + 0.52);
+        g.add(gunSil);
+      }
+      // Subtle interior display light
+      const shopLight = new THREE.PointLight(def.accent, 0.9, 10, 1.6);
+      shopLight.position.set(0, 3.2, 0.8); g.add(shopLight);
+
+      // Glowing Neon Signboard
+      const signMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w - 0.4, 1.28),
+        new THREE.MeshBasicMaterial({ map: TEX.signTex(def.sign, def.signBg, def.signFg, 512, 110) })
+      );
+      signMesh.position.set(0, h + 0.95, d / 2 + 0.1);
+      g.add(signMesh);
+      shopSignMeshes.push(signMesh);
+
+      g.position.set(def.x, 0, def.z);
+      g.rotation.y = def.rotY;
+      WORLD_GROUP.add(g);
+
+      registerBoxCollider(def.x, h / 2, def.z, w, h, d, 'solid', '#10b981');
+
+      // Pulsing Emerald Entry Pad on sidewalk outside storefront + soft glow column
+      const padGroup = new THREE.Group();
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.5, 2.0, 28),
+        new THREE.MeshBasicMaterial({ color: def.accent, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+      );
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.14;
+      padGroup.add(ring);
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(1.48, 24),
+        new THREE.MeshBasicMaterial({ color: def.accent, side: THREE.DoubleSide, transparent: true, opacity: 0.34 })
+      );
+      disc.rotation.x = -Math.PI / 2; disc.position.y = 0.13;
+      padGroup.add(disc);
+      const shopBeam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.45, 3.8, 10, 1, true),
+        new THREE.MeshBasicMaterial({ color: def.accent, side: THREE.DoubleSide, transparent: true, opacity: 0.22, depthWrite: false })
+      );
+      shopBeam.position.y = 1.95;
+      padGroup.add(shopBeam);
+      padGroup.position.set(def.padX, 0, def.padZ);
+      WORLD_GROUP.add(padGroup);
+
+      gunShops.push({ ...def, ring, disc });
     }
 
     buildOpenWorldCity();
@@ -1932,21 +2449,40 @@
     weaponRig.add(muzzleLight);
 
     // Add subtle dedicated weapon fill light so dark guns always show crisp 3D edges
-    const weaponLight = new THREE.PointLight(0xe0f2fe, 0.55, 3);
-    weaponLight.position.set(0.15, 0.25, -0.1);
+    const weaponLight = new THREE.PointLight(0xe0f2fe, 0.32, 2.6);
+    weaponLight.position.set(0.22, 0.28, -0.15);
     camera.add(weaponLight);
 
     function createGunModel(id) {
       const g = new THREE.Group();
-      const dark = new THREE.MeshStandardMaterial({ color: 0x2a3340, metalness: 0.52, roughness: 0.36 });
-      const gunMetal = new THREE.MeshStandardMaterial({ color: 0x526072, metalness: 0.68, roughness: 0.28 });
-      const wood = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.8 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x262f3b, metalness: 0.56, roughness: 0.34 });
+      const gunMetal = new THREE.MeshStandardMaterial({ color: 0x566578, metalness: 0.72, roughness: 0.26 });
+      const chrome = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.92, roughness: 0.14 });
+      const wood = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.78 });
       const olive = new THREE.MeshStandardMaterial({ color: 0x4b5c43, roughness: 0.65 });
       const redDot = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+      const gloveMat = new THREE.MeshStandardMaterial({ color: 0x161b22, roughness: 0.9, metalness: 0.08 });
+      const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x242c35, roughness: 0.96, metalness: 0.05 });
 
       const addP = (w, h, d, mat, x, y, z) => {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
         m.position.set(x, y, z); g.add(m); return m;
+      };
+
+      // Gloved first-person hands helper (tucked naturally from bottom corners)
+      const addGlovedHands = (gripX, gripY, gripZ, foreX, foreY, foreZ, twoHand = true) => {
+        // Right trigger hand + forearm sleeve
+        const rHand = addP(0.062, 0.066, 0.078, gloveMat, gripX + 0.008, gripY - 0.006, gripZ);
+        rHand.rotation.x = 0.18;
+        const rArm = addP(0.066, 0.064, 0.24, sleeveMat, gripX + 0.07, gripY - 0.095, gripZ + 0.14);
+        rArm.rotation.set(0.45, -0.32, 0);
+        if (twoHand) {
+          // Left support hand gripping foregrip/handguard neatly from underside
+          const lHand = addP(0.062, 0.058, 0.078, gloveMat, foreX - 0.008, foreY - 0.02, foreZ + 0.04);
+          lHand.rotation.z = -0.22;
+          const lArm = addP(0.064, 0.060, 0.28, sleeveMat, foreX - 0.095, foreY - 0.125, foreZ + 0.21);
+          lArm.rotation.set(0.42, 0.48, 0.18);
+        }
       };
 
       if (id === 'pistol') {
@@ -1954,24 +2490,43 @@
         addP(0.044, 0.032, 0.24, gunMetal, 0, 0.02, -0.13);
         addP(0.042, 0.13, 0.065, dark, 0, -0.075, -0.04).rotation.x = 0.22;
         addP(0.012, 0.014, 0.014, redDot, 0, 0.042, -0.24);
+        addGlovedHands(0, -0.085, -0.035, -0.03, -0.09, -0.06, false);
         g.userData.muzzle = new THREE.Vector3(0, 0.02, -0.32);
+      } else if (id === 'deagle') {
+        addP(0.058, 0.068, 0.30, chrome, 0, 0.004, -0.16);
+        addP(0.050, 0.036, 0.26, dark, 0, -0.015, -0.13);
+        addP(0.048, 0.145, 0.072, dark, 0, -0.082, -0.045).rotation.x = 0.22;
+        addP(0.014, 0.018, 0.018, redDot, 0, 0.048, -0.27);
+        addGlovedHands(0, -0.09, -0.04, -0.03, -0.095, -0.06, false);
+        g.userData.muzzle = new THREE.Vector3(0, 0.018, -0.36);
       } else if (id === 'rifle') {
         addP(0.058, 0.075, 0.42, dark, 0, 0, -0.22);
-        addP(0.046, 0.046, 0.24, gunMetal, 0, 0.005, -0.50); // handguard
-        addP(0.022, 0.022, 0.22, gunMetal, 0, 0.005, -0.68); // barrel
-        addP(0.042, 0.17, 0.065, dark, 0, -0.11, -0.23).rotation.x = 0.18; // mag
-        addP(0.038, 0.12, 0.058, dark, 0, -0.09, -0.04).rotation.x = 0.25; // grip
-        addP(0.048, 0.09, 0.22, dark, 0, -0.01, 0.08); // stock
-        // Red-dot optic
+        addP(0.046, 0.046, 0.24, gunMetal, 0, 0.005, -0.50);
+        addP(0.022, 0.022, 0.22, gunMetal, 0, 0.005, -0.68);
+        addP(0.042, 0.17, 0.065, dark, 0, -0.11, -0.23).rotation.x = 0.18;
+        addP(0.038, 0.12, 0.058, dark, 0, -0.09, -0.04).rotation.x = 0.25;
+        addP(0.048, 0.09, 0.22, dark, 0, -0.01, 0.08);
         addP(0.038, 0.036, 0.075, gunMetal, 0, 0.055, -0.18);
         addP(0.01, 0.01, 0.01, redDot, 0, 0.056, -0.17);
+        addGlovedHands(0, -0.085, -0.04, 0, -0.035, -0.44, true);
         g.userData.muzzle = new THREE.Vector3(0, 0.01, -0.82);
+      } else if (id === 'ak47') {
+        addP(0.060, 0.078, 0.40, dark, 0, 0, -0.20);
+        addP(0.052, 0.052, 0.22, wood, 0, 0.002, -0.48); // wood handguard
+        addP(0.024, 0.024, 0.26, gunMetal, 0, 0.012, -0.68); // barrel + gas tube
+        addP(0.018, 0.018, 0.20, dark, 0, 0.034, -0.56);
+        addP(0.040, 0.19, 0.066, dark, 0, -0.12, -0.24).rotation.x = 0.34; // curved steel mag
+        addP(0.040, 0.12, 0.056, wood, 0, -0.09, -0.04).rotation.x = 0.25; // wood grip
+        addP(0.050, 0.096, 0.24, wood, 0, -0.025, 0.10).rotation.x = -0.12; // wood stock
+        addGlovedHands(0, -0.085, -0.04, 0, -0.038, -0.45, true);
+        g.userData.muzzle = new THREE.Vector3(0, 0.015, -0.84);
       } else if (id === 'shotgun') {
         addP(0.064, 0.082, 0.34, dark, 0, 0, -0.18);
-        addP(0.032, 0.032, 0.56, gunMetal, 0, 0.025, -0.52); // barrel
-        addP(0.028, 0.028, 0.44, gunMetal, 0, -0.012, -0.46); // tube
-        addP(0.062, 0.065, 0.18, wood, 0, -0.02, -0.46); // pump wood
-        addP(0.052, 0.09, 0.28, wood, 0, -0.045, 0.10).rotation.x = -0.18; // stock
+        addP(0.032, 0.032, 0.56, gunMetal, 0, 0.025, -0.52);
+        addP(0.028, 0.028, 0.44, gunMetal, 0, -0.012, -0.46);
+        addP(0.062, 0.065, 0.18, wood, 0, -0.02, -0.46);
+        addP(0.052, 0.09, 0.28, wood, 0, -0.045, 0.10).rotation.x = -0.18;
+        addGlovedHands(0, -0.075, -0.01, 0, -0.045, -0.44, true);
         g.userData.muzzle = new THREE.Vector3(0, 0.025, -0.84);
       } else if (id === 'smg') {
         addP(0.056, 0.078, 0.32, dark, 0, 0, -0.16);
@@ -1979,17 +2534,30 @@
         addP(0.032, 0.19, 0.048, gunMetal, 0, -0.12, -0.24).rotation.x = 0.28;
         addP(0.04, 0.11, 0.055, dark, 0, -0.09, -0.05).rotation.x = 0.22;
         addP(0.014, 0.014, 0.014, redDot, 0, 0.046, -0.15);
+        addGlovedHands(0, -0.085, -0.04, 0, -0.035, -0.36, true);
         g.userData.muzzle = new THREE.Vector3(0, 0.01, -0.52);
       } else if (id === 'sniper') {
         addP(0.056, 0.072, 0.54, olive, 0, -0.01, -0.22);
-        addP(0.026, 0.026, 0.62, dark, 0, 0.02, -0.68); // long barrel
-        addP(0.044, 0.044, 0.08, gunMetal, 0, 0.02, -0.98); // muzzle brake
-        // Scope
+        addP(0.026, 0.026, 0.62, dark, 0, 0.02, -0.68);
+        addP(0.044, 0.044, 0.08, gunMetal, 0, 0.02, -0.98);
         const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.28, 10), dark);
         scope.rotation.x = Math.PI / 2;
         scope.position.set(0, 0.068, -0.20); g.add(scope);
         addP(0.045, 0.10, 0.26, olive, 0, -0.025, 0.16);
+        addGlovedHands(0, -0.07, -0.01, 0, -0.045, -0.42, true);
         g.userData.muzzle = new THREE.Vector3(0, 0.02, -1.04);
+      } else if (id === 'lmg') {
+        addP(0.078, 0.092, 0.48, dark, 0, 0.005, -0.24);
+        addP(0.056, 0.056, 0.26, gunMetal, 0, 0.012, -0.54);
+        addP(0.030, 0.030, 0.28, gunMetal, 0, 0.018, -0.78);
+        // Large olive ammo box drum underneath
+        addP(0.115, 0.135, 0.14, olive, 0, -0.105, -0.24);
+        // Carry handle
+        addP(0.022, 0.042, 0.16, dark, 0.02, 0.072, -0.22);
+        addP(0.058, 0.095, 0.24, dark, 0, -0.015, 0.09);
+        addP(0.040, 0.11, 0.058, dark, 0, -0.09, -0.04).rotation.x = 0.24;
+        addGlovedHands(0, -0.085, -0.04, 0, -0.045, -0.50, true);
+        g.userData.muzzle = new THREE.Vector3(0, 0.018, -0.94);
       }
       return g;
     }
@@ -2007,11 +2575,18 @@
     // =========================================================================
     const player = {
       x: 0, y: 0, z: 14,
-      vy: 0,
-      yaw: 0, pitch: 0,
+      vx: 0, vy: 0, vz: 0,
+      yaw: 0, pitch: 0, roll: 0,
       hp: 100, maxHp: 100,
       armor: 50, maxArmor: 100,
-      nades: 3, meds: 2,
+      stamina: 100, maxStamina: 100,
+      crouching: false,
+      slideTimer: 0,
+      slideDirX: 0, slideDirZ: 0,
+      eyeHeight: 1.72,
+      landDip: 0,
+      stimTimer: 0,
+      lastBobSign: 1,
       weaponId: 'rifle',
       mag: {},
       reserve: {},
@@ -2026,10 +2601,16 @@
       dead: false
     };
 
-    function resetWeaponAmmo() {
+    function getEffectiveMag(w) {
+      return Math.ceil(w.mag * (1 + (saveData.upgMag || 0) * 0.25));
+    }
+
+    function resetWeaponAmmo(onlyId = null) {
       WEAPONS.forEach(w => {
-        player.mag[w.id] = w.mag;
-        player.reserve[w.id] = w.reserve;
+        if (onlyId && w.id !== onlyId) return;
+        const em = getEffectiveMag(w);
+        player.mag[w.id] = em;
+        player.reserve[w.id] = Math.ceil(w.reserve * (1 + (saveData.upgMag || 0) * 0.15));
       });
     }
     resetWeaponAmmo();
@@ -2046,8 +2627,8 @@
 
     function equipWeapon(id) {
       if (!saveData.unlockedWeapons.includes(id)) {
-        openArmoryModal();
-        showBanner('UNLOCK IN ARMORY');
+        openArmoryModal('weapons');
+        showBanner('BUY IN GUN SHOP');
         return;
       }
       player.weaponId = id;
@@ -2068,6 +2649,10 @@
     const grenades = [];
     const particles = [];
     const lootItems = [];
+    const shellCasings = [];
+    const decals = [];
+    let currentShopName = 'Ammu-City Gun Shop';
+    let currentShopTab = 'weapons';
     let missionBeacon = null;
     let missionObject = null; // e.g., Bank Briefcase
     let activeMissionIdx = 0;
@@ -2139,7 +2724,12 @@
         strafeTimer: 1.5 + Math.random() * 2,
         phase: Math.random() * 6,
         scale: mesh.userData.scale,
-        alive: true
+        alive: true,
+        dying: false,
+        deathTimer: 0,
+        deathVx: 0,
+        deathVz: 0,
+        flinchTimer: 0
       };
       enemies.push(e);
       return e;
@@ -2246,14 +2836,72 @@
     // 8. LOOT, PARTICLES, TRACERS & EXPLOSIONS
     // =========================================================================
     function spawnLoot(x, z, type) {
-      const col = type === 'cash' ? 0x22c55e : (type === 'med' ? 0x10b981 : 0x38bdf8);
+      const colMap = {
+        cash: 0x22c55e,
+        med: 0x10b981,
+        ammo: 0x38bdf8,
+        watch: 0x60a5fa,
+        drive: 0xa78bfa,
+        badge: 0xfacc15
+      };
+      const col = colMap[type] || 0x22c55e;
+      const geo = type === 'cash'
+        ? new THREE.BoxGeometry(0.55, 0.25, 0.35)
+        : (type === 'badge' ? new THREE.OctahedronGeometry(0.32, 0) : new THREE.BoxGeometry(0.46, 0.46, 0.46));
       const mesh = new THREE.Mesh(
-        type === 'cash' ? new THREE.BoxGeometry(0.55, 0.25, 0.35) : new THREE.BoxGeometry(0.48, 0.48, 0.48),
-        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45 })
+        geo,
+        new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, metalness: type === 'badge' ? 0.85 : 0.25, roughness: 0.3 })
       );
       mesh.position.set(x, 0.45, z);
       scene.add(mesh);
-      lootItems.push({ mesh, x, z, type, life: 35 });
+      lootItems.push({ mesh, x, z, type, life: 45 });
+    }
+
+    // Pooled Ejecting 3D Brass/Red Shell Casings (max 30)
+    const shellGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.052, 6);
+    const brassShellMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.22 });
+    const redShellMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.25, roughness: 0.45 });
+
+    function spawnShellCasing(kind = 'brass') {
+      if (shellCasings.length >= 30) {
+        const old = shellCasings.shift();
+        scene.remove(old.mesh);
+      }
+      const m = new THREE.Mesh(shellGeo, kind === 'red' ? redShellMat : brassShellMat);
+      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      m.position.copy(camera.position).addScaledVector(fwd, 0.42).addScaledVector(right, 0.22).addScaledVector(up, -0.14);
+      m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      scene.add(m);
+      const speedR = 2.6 + Math.random() * 1.4;
+      const v = new THREE.Vector3()
+        .addScaledVector(right, speedR)
+        .addScaledVector(up, 2.0 + Math.random() * 1.1)
+        .addScaledVector(fwd, -0.4 + Math.random() * 0.6);
+      shellCasings.push({ mesh: m, v, rv: new THREE.Vector3(12, 16, 10), life: 3.2 });
+    }
+
+    // Pooled Bullet Impact Decals (max 40)
+    const decalGeo = new THREE.CircleGeometry(0.11, 8);
+    const decalMat = new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide });
+
+    function spawnBulletDecal(pos, rayDir) {
+      if (decals.length >= 40) {
+        const old = decals.shift();
+        scene.remove(old);
+      }
+      const d = new THREE.Mesh(decalGeo, decalMat);
+      const n = rayDir.clone().negate().normalize();
+      if (pos.y <= 0.14) {
+        d.rotation.x = -Math.PI / 2;
+        d.position.set(pos.x, 0.095, pos.z);
+      } else {
+        d.position.copy(pos).addScaledVector(n, 0.05);
+        d.lookAt(d.position.clone().add(n));
+      }
+      scene.add(d);
+      decals.push(d);
     }
 
     function spawnTracer(from, to, color = 0xffe066) {
@@ -2325,7 +2973,7 @@
     }
 
     // =========================================================================
-    // 9. COLLISION & RAYCAST COMBAT
+    // 9. COLLISION, CLIMBABLE SURFACES & RAYCAST COMBAT
     // =========================================================================
     function pointHitsCollider(x, y, z, r = 0.55) {
       for (const c of worldColliders) {
@@ -2336,6 +2984,34 @@
         }
       }
       return false;
+    }
+
+    // Horizontal wall collision ignores surfaces low enough to step/jump onto
+    function pointHitsWallAtFeet(x, feetY, z, r = 0.52) {
+      const stepAllowance = 0.45;
+      const bodyTop = feetY + (player.crouching ? 1.15 : 1.75);
+      for (const c of worldColliders) {
+        if (c.maxY <= feetY + stepAllowance) continue;
+        if (c.minY >= bodyTop) continue;
+        if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Highest standable collider top beneath player (cars, crates, barriers, benches, containers)
+    function getSupportHeightAt(x, z, currentY, r = 0.48) {
+      let best = 0;
+      const stepAllowance = 0.45;
+      for (const c of worldColliders) {
+        if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) {
+          if (c.maxY <= currentY + stepAllowance && c.maxY > best) {
+            best = c.maxY;
+          }
+        }
+      }
+      return best;
     }
 
     function hasLineOfSight(ax, ay, az, bx, by, bz) {
@@ -2355,26 +3031,39 @@
     }
 
     function damageEnemy(e, amount, isHeadshot) {
-      if (!e.alive) return;
+      if (!e.alive || e.dying) return;
       e.hp -= amount;
+      e.flinchTimer = 0.14;
       SFX.hit(isHeadshot);
       showHitmarker(isHeadshot);
       if (isHeadshot) showBanner('HEADSHOT! 2× CRIT');
 
       if (e.hp <= 0) {
         e.alive = false;
-        scene.remove(e.mesh);
+        e.dying = true;
+        e.deathTimer = 0;
         e.hpEl.remove();
+        // Knockback away from player for topple-death physics
+        const dx = e.x - player.x, dz = e.z - player.z;
+        const len = Math.hypot(dx, dz) || 1;
+        e.deathVx = (dx / len) * (isHeadshot ? 3.8 : 2.2);
+        e.deathVz = (dz / len) * (isHeadshot ? 3.8 : 2.2);
         saveData.kills++;
         if (isHeadshot) saveData.headshots++;
         saveData.cash += e.cash;
         persistSave();
         spawnBurst(new THREE.Vector3(e.x, 1.2 * e.scale, e.z), 0xef4444, 12, 6);
-        // Loot drops
-        const roll = Math.random();
-        if (roll < 0.48) spawnLoot(e.x, e.z, 'cash');
-        else if (roll < 0.72) spawnLoot(e.x, e.z, 'ammo');
-        else if (roll < 0.90) spawnLoot(e.x, e.z, 'med');
+        // Loot & Valuable drops
+        if (e.arch === 'boss') {
+          spawnLoot(e.x, e.z, 'badge');
+          spawnLoot(e.x + 0.9, e.z, 'cash');
+        } else {
+          const roll = Math.random();
+          if (roll < 0.34) spawnLoot(e.x, e.z, 'cash');
+          else if (roll < 0.54) spawnLoot(e.x, e.z, 'ammo');
+          else if (roll < 0.70) spawnLoot(e.x, e.z, 'med');
+          else if (roll < 0.84) spawnLoot(e.x, e.z, e.arch === 'enforcer' ? 'drive' : 'watch');
+        }
         missionState.killsDone++;
         checkMissionProgress();
         updateHud();
@@ -2433,8 +3122,12 @@
 
       player.mag[w.id]--;
       player.fireCooldown = w.rof;
-      player.recoilKick = Math.min(0.14, player.recoilKick + w.recoil * 1.4);
-      player.pitch = Math.min(1.42, player.pitch + w.recoil * (player.ads ? 0.45 : 0.72));
+      const recoilMult = Math.max(0.35, 1 - (saveData.upgRecoil || 0) * 0.2) * (player.crouching ? 0.72 : 1.0);
+      player.recoilKick = Math.min(0.14, player.recoilKick + w.recoil * 1.4 * recoilMult);
+      player.pitch = Math.min(1.42, player.pitch + w.recoil * recoilMult * (player.ads ? 0.42 : 0.70));
+
+      // Eject spinning 3D brass/red shell casing
+      spawnShellCasing(w.shell || 'brass');
 
       // Spread crosshair visual
       const ch = document.getElementById('crosshair');
@@ -2454,7 +3147,7 @@
       muzzleFlashMesh.getWorldPosition(muzzleWorld);
 
       for (let p = 0; p < w.pellets; p++) {
-        const sp = player.ads ? w.spread * 0.35 : w.spread;
+        const sp = w.spread * (player.ads ? 0.35 : 1.0) * (player.crouching ? 0.7 : 1.0);
         let dx = (Math.random() - 0.5) * sp;
         let dy = (Math.random() - 0.5) * sp;
 
@@ -2550,6 +3243,7 @@
           if (bestBarrel.hp <= 0) detonateBarrel(bestBarrel);
         } else if (wallHit) {
           spawnBurst(wallHit, 0xe2e8f0, 4, 4);
+          spawnBulletDecal(wallHit, dir);
         }
       }
 
@@ -2559,7 +3253,8 @@
 
     function triggerReload() {
       const w = getWeapon();
-      if (player.reloading || player.mag[w.id] >= w.mag || player.reserve[w.id] <= 0) return;
+      const effMag = getEffectiveMag(w);
+      if (player.reloading || player.mag[w.id] >= effMag || player.reserve[w.id] <= 0) return;
       player.reloading = true;
       player.reloadTimer = Math.max(0.55, w.reload * (1 - saveData.upgReload * 0.14));
       SFX.reload();
@@ -2567,18 +3262,19 @@
     }
 
     function throwGrenade() {
-      if (paused || player.dead || player.nades <= 0) return;
-      player.nades--;
+      if (paused || player.dead || saveData.inventory.nades <= 0) return;
+      saveData.inventory.nades--;
+      persistSave();
       const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
       const mesh = new THREE.Mesh(
         new THREE.SphereGeometry(0.16, 10, 10),
         new THREE.MeshStandardMaterial({ color: 0x365314, metalness: 0.5 })
       );
-      mesh.position.set(player.x + dir.x * 0.7, player.y + 1.55, player.z + dir.z * 0.7);
+      mesh.position.set(player.x + dir.x * 0.7, player.y + player.eyeHeight - 0.15, player.z + dir.z * 0.7);
       scene.add(mesh);
       grenades.push({
         mesh,
-        v: new THREE.Vector3(dir.x * 19, Math.max(3.5, dir.y * 16 + 5.5), dir.z * 19),
+        v: new THREE.Vector3(dir.x * 20, Math.max(3.8, dir.y * 16 + 5.8), dir.z * 20),
         fuse: 1.7
       });
       SFX.tone(320, 480, 0.1, 0.12, 'triangle');
@@ -2586,8 +3282,9 @@
     }
 
     function useMedkit() {
-      if (paused || player.dead || player.meds <= 0 || player.hp >= player.maxHp) return;
-      player.meds--;
+      if (paused || player.dead || saveData.inventory.meds <= 0 || player.hp >= player.maxHp) return;
+      saveData.inventory.meds--;
+      persistSave();
       player.hp = Math.min(player.maxHp, player.hp + 55);
       SFX.pickup();
       const hf = document.getElementById('healFlash');
@@ -2595,6 +3292,79 @@
       setTimeout(() => { hf.style.opacity = '0'; }, 240);
       showBanner('+55 HP RESTORED');
       updateHud();
+    }
+
+    function useArmorPlate() {
+      if (player.dead || saveData.inventory.armorPlates <= 0 || player.armor >= player.maxArmor) return;
+      saveData.inventory.armorPlates--;
+      persistSave();
+      player.armor = Math.min(player.maxArmor, player.armor + 50);
+      SFX.pickup();
+      showBanner('+50 ARMOR EQUIPPED');
+      updateHud();
+    }
+
+    function useStim() {
+      if (player.dead || saveData.inventory.stims <= 0) return;
+      saveData.inventory.stims--;
+      persistSave();
+      player.stimTimer = 12.0;
+      player.stamina = player.maxStamina;
+      SFX.stim();
+      const hf = document.getElementById('healFlash');
+      hf.style.opacity = '0.65';
+      setTimeout(() => { hf.style.opacity = '0'; }, 220);
+      showBanner('ADRENALINE STIM! +35% SPEED & REGEN (12s)');
+      updateHud();
+    }
+
+    function triggerJump() {
+      if (paused || player.dead) return;
+      if (player.onGround) {
+        player.vy = 7.8;
+        player.onGround = false;
+        player.slideTimer = 0;
+        if (player.crouching) player.crouching = false;
+        SFX.footstep(true);
+      }
+    }
+
+    function startSlideOrCrouch(wantCrouch) {
+      if (wantCrouch && !player.crouching) {
+        const horizSpd = Math.hypot(player.vx, player.vz);
+        if (player.onGround && horizSpd > 8.2 && player.stamina >= 15 && player.slideTimer <= 0) {
+          // Trigger tactical slide!
+          const len = horizSpd || 1;
+          player.slideDirX = player.vx / len;
+          player.slideDirZ = player.vz / len;
+          player.vx = player.slideDirX * 13.8;
+          player.vz = player.slideDirZ * 13.8;
+          player.slideTimer = 0.55;
+          player.stamina = Math.max(0, player.stamina - 18);
+          player.crouching = true;
+          SFX.slide();
+          spawnBurst(new THREE.Vector3(player.x, player.y + 0.15, player.z), 0xcbd5e1, 7, 4);
+          return;
+        }
+        player.crouching = true;
+      } else if (!wantCrouch) {
+        player.crouching = false;
+        player.slideTimer = 0;
+      }
+      const btn = document.getElementById('tBtnCrouch');
+      if (btn) btn.classList.toggle('active', player.crouching);
+    }
+
+    function toggleCrouch() {
+      if (paused || player.dead) return;
+      startSlideOrCrouch(!player.crouching);
+    }
+
+    function getNearbyShop() {
+      for (const s of gunShops) {
+        if (Math.hypot(player.x - s.padX, player.z - s.padZ) < 5.5) return s;
+      }
+      return null;
     }
 
     function triggerInteract() {
@@ -2608,7 +3378,13 @@
           SFX.pickup();
           showBanner('BRIEFCASE SECURED! CLEAR REMAINING GUARDS');
           checkMissionProgress();
+          return;
         }
+      }
+      const shop = getNearbyShop();
+      if (shop) {
+        currentShopName = shop.name;
+        openArmoryModal('weapons');
       }
     }
 
@@ -2637,10 +3413,11 @@
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && !paused) e.preventDefault();
       if (k === 'm') { toggleModal('missionsModal'); return; }
       if (k === 'b') { toggleModal('armoryModal'); return; }
+      if (k === 'i') { toggleModal('inventoryModal'); return; }
       if (k === 't') { cycleTimeOfDay(); return; }
       if (k === 'escape') {
         if (document.querySelector('.ops-modal.active')) {
-          closeOpsModal('armoryModal'); closeOpsModal('missionsModal');
+          closeOpsModal('armoryModal'); closeOpsModal('missionsModal'); closeOpsModal('inventoryModal');
         } else if (!paused) {
           togglePause();
         }
@@ -2650,9 +3427,14 @@
       if (k === 'r') triggerReload();
       else if (k === 'g') throwGrenade();
       else if (k === 'h') useMedkit();
+      else if (k === 'j') useStim();
       else if (k === 'e') triggerInteract();
-      else if (k === ' ' && player.onGround) { player.vy = 7.4; player.onGround = false; }
-      else if (['1', '2', '3', '4', '5'].includes(k)) equipWeapon(WEAPONS[parseInt(k, 10) - 1].id);
+      else if (k === 'c' || k === 'control') { if (!e.repeat) startSlideOrCrouch(!player.crouching); }
+      else if (k === ' ') triggerJump();
+      else if (['1', '2', '3', '4'].includes(k)) {
+        const slotId = saveData.loadout[parseInt(k, 10) - 1];
+        if (slotId) equipWeapon(slotId);
+      }
     });
     window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
@@ -2700,10 +3482,11 @@
     canvas.addEventListener('wheel', (e) => {
       if (paused || player.dead) return;
       e.preventDefault();
-      const unlocked = WEAPONS.filter(w => saveData.unlockedWeapons.includes(w.id));
-      const idx = unlocked.findIndex(w => w.id === player.weaponId);
-      const next = (idx + (e.deltaY > 0 ? 1 : -1) + unlocked.length) % unlocked.length;
-      equipWeapon(unlocked[next].id);
+      const activeIds = saveData.loadout.filter(Boolean);
+      const list = activeIds.length ? activeIds : WEAPONS.filter(w => saveData.unlockedWeapons.includes(w.id)).map(w => w.id);
+      const idx = list.indexOf(player.weaponId);
+      const next = (idx + (e.deltaY > 0 ? 1 : -1) + list.length) % list.length;
+      equipWeapon(list[next]);
     }, { passive: false });
 
     // Mobile Touch Joystick & Camera Look
@@ -2794,13 +3577,30 @@
       return 'City Streets';
     }
 
+    function weaponStatBarsHtml(w) {
+      const dmgPct = Math.min(100, Math.round(((w.dmg * w.pellets) / 130) * 100));
+      const rofPct = Math.min(100, Math.round(((1.1 - Math.min(1.05, w.rof)) / 1.05) * 100));
+      const magPct = Math.min(100, Math.round((getEffectiveMag(w) / 100) * 100));
+      const stabPct = Math.min(100, Math.round((1 - Math.min(0.1, w.recoil) / 0.11) * 100));
+      return `<div class="stat-bars">
+        <div class="stat-bar-row"><span>DMG</span><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${dmgPct}%;"></div></div></div>
+        <div class="stat-bar-row"><span>ROF</span><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${rofPct}%; background:linear-gradient(90deg,#f59e0b,#facc15);"></div></div></div>
+        <div class="stat-bar-row"><span>MAG</span><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${magPct}%; background:linear-gradient(90deg,#10b981,#34d399);"></div></div></div>
+        <div class="stat-bar-row"><span>STB</span><div class="stat-bar-track"><div class="stat-bar-fill" style="width:${stabPct}%; background:linear-gradient(90deg,#818cf8,#38bdf8);"></div></div></div>
+      </div>`;
+    }
+
     function updateWeaponStripUI() {
       const el = document.getElementById('weaponStrip');
-      el.innerHTML = WEAPONS.map(w => {
-        const unlocked = saveData.unlockedWeapons.includes(w.id);
-        const active = player.weaponId === w.id;
-        return `<button class="w-slot ${active ? 'active' : ''} ${!unlocked ? 'locked' : ''}" onclick="window.__ops.selectWeapon('${w.id}')">${w.key} ${w.short}${!unlocked ? ' 🔒' : ''}</button>`;
+      const slotHtml = saveData.loadout.map((id, i) => {
+        if (!id) {
+          return `<button class="w-slot empty-slot" onclick="openInventoryModal()" title="Assign weapon in Bag">${i + 1} Empty</button>`;
+        }
+        const w = getWeapon(id);
+        const active = player.weaponId === id;
+        return `<button class="w-slot ${active ? 'active' : ''}" onclick="window.__ops.selectWeapon('${id}')">${i + 1} ${w.short}</button>`;
       }).join('');
+      el.innerHTML = slotHtml + `<button class="w-slot bag-btn" onclick="openInventoryModal()" title="Open Inventory (I)"><i class="fas fa-backpack"></i> Bag</button>`;
     }
 
     function updateHud() {
@@ -2810,11 +3610,27 @@
       document.getElementById('hudHpText').textContent = Math.ceil(player.hp);
       document.getElementById('hudArBar').style.width = `${(player.armor / player.maxArmor) * 100}%`;
       document.getElementById('hudArText').textContent = Math.ceil(player.armor);
+      const stBar = document.getElementById('hudStBar');
+      if (stBar) stBar.style.width = `${(player.stamina / player.maxStamina) * 100}%`;
+      const stTxt = document.getElementById('hudStText');
+      if (stTxt) stTxt.textContent = Math.round(player.stamina);
+      const stancePill = document.getElementById('hudStancePill');
+      if (stancePill) {
+        if (player.slideTimer > 0) { stancePill.style.display = 'inline-block'; stancePill.textContent = 'SLIDE'; }
+        else if (player.crouching) { stancePill.style.display = 'inline-block'; stancePill.textContent = 'CROUCH'; }
+        else stancePill.style.display = 'none';
+      }
+      const stimBadge = document.getElementById('hudStimBadge');
+      if (stimBadge) {
+        stimBadge.style.display = player.stimTimer > 0 ? 'inline-block' : 'none';
+        const st = document.getElementById('hudStimTimer');
+        if (st) st.textContent = `${Math.ceil(player.stimTimer)}s`;
+      }
       document.getElementById('hudWeaponName').textContent = w.name;
       document.getElementById('hudAmmoMag').textContent = player.reloading ? '...' : player.mag[w.id];
       document.getElementById('hudAmmoRes').textContent = player.reserve[w.id];
-      document.getElementById('hudNades').textContent = player.nades;
-      document.getElementById('hudMeds').textContent = player.meds;
+      document.getElementById('hudNades').textContent = saveData.inventory.nades;
+      document.getElementById('hudMeds').textContent = saveData.inventory.meds;
       document.getElementById('hudCash').textContent = `$${saveData.cash}`;
       document.getElementById('hudKills').innerHTML = `<i class="fas fa-skull"></i> ${saveData.kills}`;
       document.getElementById('hudDistrict').textContent = getDistrictName(player.x, player.z);
@@ -2857,41 +3673,117 @@
     }
 
     function renderArmoryModal() {
+      document.getElementById('shopModalTitle').textContent = currentShopName;
       document.getElementById('armoryCash').textContent = `$${saveData.cash}`;
+      ['weapons', 'gear', 'upgrades'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('shopTab' + cap)?.classList.toggle('active', currentShopTab === t);
+        const panel = document.getElementById('shopPanel' + cap);
+        if (panel) panel.style.display = currentShopTab === t ? 'block' : 'none';
+      });
+
       document.getElementById('armoryWeaponsGrid').innerHTML = WEAPONS.map(w => {
         const own = saveData.unlockedWeapons.includes(w.id);
         const eq = player.weaponId === w.id;
+        const slotIdx = saveData.loadout.indexOf(w.id);
         return `<div class="ops-item-card ${eq ? 'active' : ''}">
           <div>
-            <div class="ops-item-title">${w.name}</div>
-            <div class="ops-item-desc">DMG: ${w.dmg}${w.pellets > 1 ? '×' + w.pellets : ''} • Mag: ${w.mag} • ${w.auto ? 'Full-Auto' : 'Semi/Bolt'}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <div class="ops-item-title">${w.name}</div>
+              ${slotIdx >= 0 ? `<span class="hud-chip" style="padding:1px 6px; font-size:0.62rem; color:#7dd3fc;">Slot ${slotIdx + 1}</span>` : ''}
+            </div>
+            <div class="ops-item-desc">${w.desc}</div>
+            <div class="ops-item-desc" style="color:#94a3b8; margin-top:2px;">DMG ${w.dmg}${w.pellets > 1 ? '×' + w.pellets : ''} • Mag ${getEffectiveMag(w)} • ${w.auto ? 'Auto' : (w.scope ? 'Bolt' : 'Semi')}</div>
+            ${weaponStatBarsHtml(w)}
           </div>
           ${own
-            ? `<button class="ops-buy-btn secondary" onclick="window.__ops.equipAndClose('${w.id}')">${eq ? 'Equipped' : 'Equip'}</button>`
-            : `<button class="ops-buy-btn" ${saveData.cash < w.cost ? 'disabled' : ''} onclick="window.__ops.buyWeapon('${w.id}')">Unlock $${w.cost}</button>`}
+            ? `<div style="display:flex; flex-direction:column; gap:5px;">
+                <button class="ops-buy-btn secondary" onclick="window.__ops.equipAndClose('${w.id}')">${eq ? 'Equipped' : 'Equip Now'}</button>
+                <div class="slot-assign-row">${[0,1,2,3].map(si => `<button class="slot-mini-btn ${saveData.loadout[si] === w.id ? 'active' : ''}" onclick="window.__ops.assignSlot('${w.id}', ${si})">S${si+1}</button>`).join('')}</div>
+              </div>`
+            : `<button class="ops-buy-btn" ${saveData.cash < w.cost ? 'disabled' : ''} onclick="window.__ops.buyWeapon('${w.id}')">Buy Gun $${w.cost}</button>`}
         </div>`;
       }).join('');
 
+      const curW = getWeapon();
       document.getElementById('armoryGearGrid').innerHTML = `
-        <div class="ops-item-card"><div><div class="ops-item-title">Full Ammo Crate</div><div class="ops-item-desc">Refills reserve ammo for all unlocked guns.</div></div><button class="ops-buy-btn" ${saveData.cash < 80 ? 'disabled' : ''} onclick="window.__ops.buyGear('ammo', 80)">Buy $80</button></div>
-        <div class="ops-item-card"><div><div class="ops-item-title">Armor Plate (+50)</div><div class="ops-item-desc">Absorbs 65% of incoming gunfire damage.</div></div><button class="ops-buy-btn" ${saveData.cash < 100 ? 'disabled' : ''} onclick="window.__ops.buyGear('armor', 100)">Buy $100</button></div>
-        <div class="ops-item-card"><div><div class="ops-item-title">Medkit ×2</div><div class="ops-item-desc">Press [H] anytime to heal +55 HP.</div></div><button class="ops-buy-btn" ${saveData.cash < 90 ? 'disabled' : ''} onclick="window.__ops.buyGear('med', 90)">Buy $90</button></div>
-        <div class="ops-item-card"><div><div class="ops-item-title">Frag Grenades ×3</div><div class="ops-item-desc">Press [G] to toss explosive area grenades.</div></div><button class="ops-buy-btn" ${saveData.cash < 90 ? 'disabled' : ''} onclick="window.__ops.buyGear('nade', 90)">Buy $90</button></div>
+        <div class="ops-item-card"><div><div class="ops-item-title">Full Ammo Crate</div><div class="ops-item-desc">Refills magazines &amp; reserve ammo for all 8 guns.</div></div><button class="ops-buy-btn" ${saveData.cash < 80 ? 'disabled' : ''} onclick="window.__ops.buyGear('ammo', 80)">Buy $80</button></div>
+        <div class="ops-item-card"><div><div class="ops-item-title">${curW.short} Ammo Pack</div><div class="ops-item-desc">Instant full refill for your currently equipped weapon.</div></div><button class="ops-buy-btn" ${saveData.cash < 35 ? 'disabled' : ''} onclick="window.__ops.buyGear('ammoOne', 35)">Buy $35</button></div>
+        <div class="ops-item-card"><div><div class="ops-item-title">Armor Plate (+50)</div><div class="ops-item-desc">Stored in Backpack (owned: ${saveData.inventory.armorPlates}). Use anytime to add +50 Armor.</div></div><button class="ops-buy-btn" ${saveData.cash < 100 ? 'disabled' : ''} onclick="window.__ops.buyGear('armor', 100)">Buy $100</button></div>
+        <div class="ops-item-card"><div><div class="ops-item-title">Medkit ×2</div><div class="ops-item-desc">Stored in Backpack (owned: ${saveData.inventory.meds}). Press [H] to heal +55 HP.</div></div><button class="ops-buy-btn" ${saveData.cash < 90 ? 'disabled' : ''} onclick="window.__ops.buyGear('med', 90)">Buy $90</button></div>
+        <div class="ops-item-card"><div><div class="ops-item-title">Frag Grenades ×3</div><div class="ops-item-desc">Owned: ${saveData.inventory.nades}. Press [G] to toss explosive area grenades.</div></div><button class="ops-buy-btn" ${saveData.cash < 90 ? 'disabled' : ''} onclick="window.__ops.buyGear('nade', 90)">Buy $90</button></div>
+        <div class="ops-item-card"><div><div class="ops-item-title">Adrenaline Stim ×2</div><div class="ops-item-desc">Owned: ${saveData.inventory.stims}. Press [J] for 12s +35% speed &amp; +5 HP/s regen!</div></div><button class="ops-buy-btn gold" ${saveData.cash < 120 ? 'disabled' : ''} onclick="window.__ops.buyGear('stim', 120)">Buy $120</button></div>
       `;
 
-      const upgCost = (lvl) => 200 + lvl * 150;
+      const upgCost = (lvl) => 180 + lvl * 150;
       document.getElementById('armoryUpgradesGrid').innerHTML = [
-        { k: 'upgDamage', title: 'Weapon Damage', desc: '+15% damage per level', max: 4 },
-        { k: 'upgReload', title: 'Fast Reload',   desc: '-14% reload time per level', max: 3 },
-        { k: 'upgHealth', title: 'Max Health',    desc: '+25 max HP per level', max: 4 }
+        { k: 'upgDamage', title: 'Weapon Damage',  desc: '+15% damage on all guns per level', max: 4 },
+        { k: 'upgMag',    title: 'Extended Mags',  desc: '+25% magazine & +15% reserve capacity per level', max: 3 },
+        { k: 'upgRecoil', title: 'Tactical Grip',  desc: '-20% gun recoil kick per level', max: 3 },
+        { k: 'upgReload', title: 'Fast Reload',    desc: '-14% reload time per level', max: 3 },
+        { k: 'upgHealth', title: 'Max Health',     desc: '+25 max HP per level', max: 4 }
       ].map(u => {
-        const lvl = saveData[u.k];
+        const lvl = saveData[u.k] || 0;
         const cost = upgCost(lvl);
         return `<div class="ops-item-card">
           <div><div class="ops-item-title">${u.title} (Lv ${lvl}/${u.max})</div><div class="ops-item-desc">${u.desc}</div></div>
           <button class="ops-buy-btn" ${lvl >= u.max || saveData.cash < cost ? 'disabled' : ''} onclick="window.__ops.buyUpgrade('${u.k}', ${cost}, ${u.max})">${lvl >= u.max ? 'MAXED' : 'Upgrade $' + cost}</button>
         </div>`;
       }).join('');
+    }
+
+    function renderInventoryModal() {
+      document.getElementById('invCash').textContent = `$${saveData.cash}`;
+      document.getElementById('invLoadoutBar').innerHTML = saveData.loadout.map((id, i) => {
+        if (!id) {
+          return `<div class="loadout-slot-card"><div class="loadout-slot-num">KEY ${i + 1}</div><div class="loadout-slot-name" style="color:#64748b;">Empty</div></div>`;
+        }
+        const w = getWeapon(id);
+        const eq = player.weaponId === id;
+        return `<div class="loadout-slot-card ${eq ? 'active' : ''}" onclick="window.__ops.equipAndCloseInv('${id}')">
+          <div class="loadout-slot-num">KEY ${i + 1}${eq ? ' • ACTIVE' : ''}</div>
+          <div class="loadout-slot-name">${w.short}</div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('invWeaponsGrid').innerHTML = WEAPONS.filter(w => saveData.unlockedWeapons.includes(w.id)).map(w => {
+        const eq = player.weaponId === w.id;
+        return `<div class="ops-item-card ${eq ? 'active' : ''}">
+          <div>
+            <div class="ops-item-title">${w.name}</div>
+            <div class="ops-item-desc">Ammo: ${player.mag[w.id]}/${player.reserve[w.id]}</div>
+            ${weaponStatBarsHtml(w)}
+          </div>
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <button class="ops-buy-btn secondary" onclick="window.__ops.equipAndCloseInv('${w.id}')">${eq ? 'Equipped' : 'Equip'}</button>
+            <div class="slot-assign-row">${[0,1,2,3].map(si => `<button class="slot-mini-btn ${saveData.loadout[si] === w.id ? 'active' : ''}" onclick="window.__ops.assignSlot('${w.id}', ${si})">Slot ${si+1}</button>`).join('')}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      const inv = saveData.inventory;
+      document.getElementById('invSuppliesGrid').innerHTML = `
+        <div class="ops-item-card"><div><div class="ops-item-title"><i class="fas fa-kit-medical" style="color:#34d399;"></i> Medkit ×${inv.meds}</div><div class="ops-item-desc">Restores +55 HP immediately. Shortcut: [H]</div></div><button class="ops-buy-btn" ${inv.meds <= 0 || player.hp >= player.maxHp ? 'disabled' : ''} onclick="window.__ops.useInvItem('med')">Use (+55 HP)</button></div>
+        <div class="ops-item-card"><div><div class="ops-item-title"><i class="fas fa-shield-halved" style="color:#38bdf8;"></i> Armor Plate ×${inv.armorPlates}</div><div class="ops-item-desc">Adds +50 Armor (max 100).</div></div><button class="ops-buy-btn" ${inv.armorPlates <= 0 || player.armor >= player.maxArmor ? 'disabled' : ''} onclick="window.__ops.useInvItem('armor')">Equip (+50)</button></div>
+        <div class="ops-item-card"><div><div class="ops-item-title"><i class="fas fa-syringe" style="color:#a3e635;"></i> Adrenaline Stim ×${inv.stims}</div><div class="ops-item-desc">12s +35% speed &amp; +5 HP/s regen. Shortcut: [J]</div></div><button class="ops-buy-btn gold" ${inv.stims <= 0 ? 'disabled' : ''} onclick="window.__ops.useInvItem('stim')">Inject Stim</button></div>
+        <div class="ops-item-card"><div><div class="ops-item-title"><i class="fas fa-bomb" style="color:#f59e0b;"></i> Frag Grenades ×${inv.nades}</div><div class="ops-item-desc">Press [G] during combat to throw bouncing grenades.</div></div><button class="ops-buy-btn secondary" onclick="closeOpsModal('inventoryModal')">Ready [G]</button></div>
+      `;
+
+      let totalVal = 0;
+      document.getElementById('invValuablesGrid').innerHTML = VALUABLE_DEFS.map(v => {
+        const cnt = inv.valuables[v.key] || 0;
+        totalVal += cnt * v.value;
+        return `<div class="ops-item-card">
+          <div>
+            <div class="ops-item-title"><i class="fas ${v.icon}" style="color:${v.color};"></i> ${v.name} ×${cnt}</div>
+            <div class="ops-item-desc">${v.desc}</div>
+            <div class="ops-item-meta" style="margin-top:4px;">Value: $${v.value} each</div>
+          </div>
+        </div>`;
+      }).join('');
+      const sellBtn = document.getElementById('sellAllValuablesBtn');
+      sellBtn.disabled = totalVal <= 0;
+      sellBtn.textContent = totalVal > 0 ? `Sell All Valuables (+$${totalVal})` : 'No Valuables to Sell';
     }
 
     function renderMissionsModal() {
@@ -2912,15 +3804,25 @@
     function toggleModal(id) {
       const m = document.getElementById(id);
       if (m.classList.contains('active')) closeOpsModal(id);
-      else if (id === 'armoryModal') openArmoryModal();
+      else if (id === 'armoryModal') openArmoryModal('weapons');
+      else if (id === 'inventoryModal') openInventoryModal();
       else openMissionsModal();
     }
 
-    window.openArmoryModal = function() {
+    window.openArmoryModal = function(tab = null) {
       if (document.pointerLockElement) document.exitPointerLock();
       paused = true;
+      closeOpsModal('inventoryModal');
+      if (tab) currentShopTab = tab;
       renderArmoryModal();
       document.getElementById('armoryModal').classList.add('active');
+    };
+    window.openInventoryModal = function() {
+      if (document.pointerLockElement) document.exitPointerLock();
+      paused = true;
+      document.getElementById('armoryModal').classList.remove('active');
+      renderInventoryModal();
+      document.getElementById('inventoryModal').classList.add('active');
     };
     window.openMissionsModal = function() {
       if (document.pointerLockElement) document.exitPointerLock();
@@ -2929,8 +3831,8 @@
       document.getElementById('missionsModal').classList.add('active');
     };
     window.closeOpsModal = function(id) {
-      document.getElementById(id).classList.remove('active');
-      if (document.getElementById('gameOverlay').style.display === 'none') paused = false;
+      document.getElementById(id)?.classList.remove('active');
+      if (!document.querySelector('.ops-modal.active') && document.getElementById('gameOverlay').style.display === 'none') paused = false;
     };
 
     window.startOrResumeGame = function() {
@@ -2939,8 +3841,9 @@
         player.dead = false;
         player.hp = player.maxHp;
         player.armor = 50;
-        player.x = 0; player.z = 14; player.y = 0; player.vy = 0;
-        player.yaw = 0; player.pitch = 0;
+        player.stamina = 100;
+        player.x = 0; player.z = 14; player.y = 0; player.vx = 0; player.vy = 0; player.vz = 0;
+        player.yaw = 0; player.pitch = 0; player.crouching = false; player.slideTimer = 0;
         resetWeaponAmmo();
         startMission(activeMissionIdx);
       }
@@ -2968,8 +3871,11 @@
 
     window.cycleQuality = function() {
       qualityIdx = (qualityIdx + 1) % QUALITY_MODES.length;
-      renderer.shadowMap.enabled = QUALITY_MODES[qualityIdx].shadows;
-      document.getElementById('btnQuality').innerHTML = `<i class="fas fa-gauge-high"></i> ${QUALITY_MODES[qualityIdx].label}`;
+      const q = QUALITY_MODES[qualityIdx];
+      renderer.shadowMap.enabled = q.shadows;
+      sunLight.shadow.mapSize.set(q.shadowSize, q.shadowSize);
+      if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
+      document.getElementById('btnQuality').innerHTML = `<i class="fas fa-gauge-high"></i> ${q.label}`;
       resizeRenderer();
     };
 
@@ -2994,34 +3900,76 @@
     window.throwGrenade = throwGrenade;
     window.useMedkit = useMedkit;
     window.triggerInteract = triggerInteract;
+    window.toggleCrouch = toggleCrouch;
+    window.triggerJump = triggerJump;
 
     window.__ops = {
       selectWeapon: equipWeapon,
+      setShopTab(tab) { currentShopTab = tab; renderArmoryModal(); },
       equipAndClose(id) { equipWeapon(id); closeOpsModal('armoryModal'); },
+      equipAndCloseInv(id) { equipWeapon(id); closeOpsModal('inventoryModal'); },
+      assignSlot(id, slotIdx) {
+        if (!saveData.unlockedWeapons.includes(id)) return;
+        const prev = saveData.loadout.indexOf(id);
+        if (prev >= 0) saveData.loadout[prev] = null;
+        saveData.loadout[slotIdx] = id;
+        persistSave();
+        updateWeaponStripUI();
+        if (document.getElementById('armoryModal').classList.contains('active')) renderArmoryModal();
+        if (document.getElementById('inventoryModal').classList.contains('active')) renderInventoryModal();
+      },
       buyWeapon(id) {
         const w = WEAPONS.find(x => x.id === id);
-        if (!w || saveData.cash < w.cost) return;
+        if (!w || saveData.cash < w.cost || saveData.unlockedWeapons.includes(id)) return;
         saveData.cash -= w.cost;
         saveData.unlockedWeapons.push(id);
-        player.mag[id] = w.mag; player.reserve[id] = w.reserve;
-        persistSave(); SFX.pickup(); equipWeapon(id); renderArmoryModal();
+        const openSlot = saveData.loadout.findIndex(s => !s);
+        if (openSlot >= 0) saveData.loadout[openSlot] = id;
+        player.mag[id] = getEffectiveMag(w);
+        player.reserve[id] = w.reserve;
+        persistSave(); SFX.cash(); equipWeapon(id); renderArmoryModal();
+        showBanner(`PURCHASED ${w.short}!`);
       },
       buyGear(type, cost) {
         if (saveData.cash < cost) return;
         saveData.cash -= cost;
         if (type === 'ammo') resetWeaponAmmo();
-        else if (type === 'armor') player.armor = Math.min(player.maxArmor, player.armor + 50);
-        else if (type === 'med') player.meds += 2;
-        else if (type === 'nade') player.nades += 3;
-        persistSave(); SFX.pickup(); updateHud(); renderArmoryModal();
+        else if (type === 'ammoOne') resetWeaponAmmo(player.weaponId);
+        else if (type === 'armor') saveData.inventory.armorPlates++;
+        else if (type === 'med') saveData.inventory.meds += 2;
+        else if (type === 'nade') saveData.inventory.nades += 3;
+        else if (type === 'stim') saveData.inventory.stims += 2;
+        persistSave(); SFX.cash(); updateHud(); renderArmoryModal();
       },
       buyUpgrade(key, cost, max) {
-        if (saveData.cash < cost || saveData[key] >= max) return;
+        if (saveData.cash < cost || (saveData[key] || 0) >= max) return;
         saveData.cash -= cost;
-        saveData[key]++;
+        saveData[key] = (saveData[key] || 0) + 1;
         applyUpgradeStats();
         if (key === 'upgHealth') player.hp = player.maxHp;
-        persistSave(); SFX.pickup(); updateHud(); renderArmoryModal();
+        if (key === 'upgMag') resetWeaponAmmo();
+        persistSave(); SFX.cash(); updateHud(); renderArmoryModal();
+      },
+      useInvItem(type) {
+        if (type === 'med') useMedkit();
+        else if (type === 'armor') useArmorPlate();
+        else if (type === 'stim') useStim();
+        renderInventoryModal();
+      },
+      sellAllValuables() {
+        let total = 0;
+        VALUABLE_DEFS.forEach(v => {
+          const c = saveData.inventory.valuables[v.key] || 0;
+          total += c * v.value;
+          saveData.inventory.valuables[v.key] = 0;
+        });
+        if (total <= 0) return;
+        saveData.cash += total;
+        persistSave();
+        SFX.cash();
+        showBanner(`SOLD LOOT FOR +$${total}!`);
+        updateHud();
+        renderInventoryModal();
       },
       launchMission(i) {
         closeOpsModal('missionsModal');
@@ -3075,10 +4023,24 @@
 
       // Loot blips
       for (const l of lootItems) {
-        mmCtx.fillStyle = l.type === 'cash' ? '#22c55e' : '#38bdf8';
+        mmCtx.fillStyle = l.type === 'badge' ? '#facc15' : (l.type === 'cash' ? '#22c55e' : '#38bdf8');
         mmCtx.beginPath();
         mmCtx.arc((l.x - player.x) * scale, (l.z - player.z) * scale, 2.5, 0, Math.PI * 2);
         mmCtx.fill();
+      }
+
+      // 3 Gun Shop green '$' blips
+      mmCtx.font = 'bold 9px monospace';
+      mmCtx.textAlign = 'center';
+      mmCtx.textBaseline = 'middle';
+      for (const s of gunShops) {
+        const sx = (s.padX - player.x) * scale;
+        const sz = (s.padZ - player.z) * scale;
+        mmCtx.fillStyle = '#064e3b';
+        mmCtx.beginPath(); mmCtx.arc(sx, sz, 6.2, 0, Math.PI * 2); mmCtx.fill();
+        mmCtx.strokeStyle = '#10b981'; mmCtx.lineWidth = 1.4; mmCtx.stroke();
+        mmCtx.fillStyle = '#6ee7b7';
+        mmCtx.fillText('$', sx, sz + 0.5);
       }
 
       // Enemies
@@ -3132,6 +4094,13 @@
         if (keys['arrowleft'] && !keys['a']) player.yaw += 1.6 * dt;
         if (keys['arrowright'] && !keys['d']) player.yaw -= 1.6 * dt;
 
+        // Adrenaline Stim timer & regen
+        const stimBoost = player.stimTimer > 0 ? 1.35 : 1.0;
+        if (player.stimTimer > 0) {
+          player.stimTimer = Math.max(0, player.stimTimer - dt);
+          player.hp = Math.min(player.maxHp, player.hp + 5 * dt);
+        }
+
         // Movement input (WASD + mobile joystick)
         let fIn = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0) - joyVec.y;
         let rIn = (keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0) + joyVec.x;
@@ -3139,34 +4108,82 @@
         if (mag > 1) { fIn /= mag; rIn /= mag; }
 
         const joySprint = Math.hypot(joyVec.x, joyVec.y) > 0.85;
-        const sprinting = (keys['shift'] || joySprint) && !player.ads && fIn > 0.1;
-        const moveSpd = player.ads ? 4.4 : (sprinting ? 10.6 : 6.9);
+        const wantSprint = (keys['shift'] || joySprint) && !player.ads && !player.crouching && fIn > 0.1;
+        const sprinting = wantSprint && player.stamina > 2 && player.slideTimer <= 0;
 
+        // Stamina drain / regen
+        if (sprinting && mag > 0.1) {
+          player.stamina = Math.max(0, player.stamina - 22 * dt);
+        } else {
+          player.stamina = Math.min(player.maxStamina, player.stamina + (player.stimTimer > 0 ? 30 : 20) * dt);
+        }
+
+        // Momentum movement physics
         const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
-        const vx = (-sinY * fIn + cosY * rIn) * moveSpd;
-        const vz = (-cosY * fIn - sinY * rIn) * moveSpd;
+        if (player.slideTimer > 0) {
+          player.slideTimer -= dt;
+          player.vx *= Math.pow(0.18, dt);
+          player.vz *= Math.pow(0.18, dt);
+          if (Math.random() < dt * 18) spawnBurst(new THREE.Vector3(player.x, player.y + 0.12, player.z), 0x94a3b8, 1, 2.2);
+          if (player.slideTimer <= 0) {
+            player.crouching = !!(keys['c'] || keys['control']);
+            document.getElementById('tBtnCrouch')?.classList.toggle('active', player.crouching);
+          }
+        } else {
+          const maxSpd = (player.ads ? 4.4 : (player.crouching ? 3.9 : (sprinting ? 10.6 : 6.9))) * stimBoost;
+          const wishX = (-sinY * fIn + cosY * rIn) * maxSpd;
+          const wishZ = (-cosY * fIn - sinY * rIn) * maxSpd;
+          const accel = player.onGround ? 52 : 16;
+          if (mag > 0.05) {
+            const dx = wishX - player.vx, dz = wishZ - player.vz;
+            const dLen = Math.hypot(dx, dz);
+            const maxStep = accel * dt;
+            if (dLen <= maxStep) { player.vx = wishX; player.vz = wishZ; }
+            else { player.vx += (dx / dLen) * maxStep; player.vz += (dz / dLen) * maxStep; }
+          } else if (player.onGround) {
+            const damp = Math.exp(-10.5 * dt);
+            player.vx *= damp;
+            player.vz *= damp;
+            if (Math.hypot(player.vx, player.vz) < 0.05) { player.vx = 0; player.vz = 0; }
+          }
+        }
 
-        // Axis-separated wall sliding collision
-        const nx = player.x + vx * dt;
-        if (!pointHitsCollider(nx, player.y + 0.9, player.z, 0.55)) player.x = nx;
-        const nz = player.z + vz * dt;
-        if (!pointHitsCollider(player.x, player.y + 0.9, nz, 0.55)) player.z = nz;
+        // Axis-separated wall sliding collision (ignores low standable surfaces)
+        const nx = player.x + player.vx * dt;
+        if (!pointHitsWallAtFeet(nx, player.y, player.z, 0.52)) player.x = nx;
+        else player.vx = 0;
+        const nz = player.z + player.vz * dt;
+        if (!pointHitsWallAtFeet(player.x, player.y, nz, 0.52)) player.z = nz;
+        else player.vz = 0;
 
-        // Vertical jump / gravity
-        player.vy -= 19.5 * dt;
+        // Vertical jump, gravity & climbable/standable 3D surfaces
+        const prevVy = player.vy;
+        player.vy -= 21.5 * dt;
         player.y += player.vy * dt;
-        if (player.y <= 0) { player.y = 0; player.vy = 0; player.onGround = true; }
+        const supportY = getSupportHeightAt(player.x, player.z, player.y, 0.48);
+        if (player.y <= supportY) {
+          if (!player.onGround && prevVy < -3.5) {
+            player.landDip = Math.max(-0.26, prevVy * 0.022);
+            SFX.land(Math.min(1.6, Math.abs(prevVy) / 8));
+          }
+          player.y = supportY;
+          player.vy = 0;
+          player.onGround = true;
+        } else if (player.y > supportY + 0.06) {
+          player.onGround = false;
+        }
 
         // Auto-fire if held
         if (player.fireCooldown > 0) player.fireCooldown -= dt;
         const w = getWeapon();
         if (firingHeld && w.auto && player.fireCooldown <= 0 && !player.reloading) fireWeapon();
 
-        // Reload timer
+        // Reload timer (extended mag aware)
         if (player.reloading) {
           player.reloadTimer -= dt;
           if (player.reloadTimer <= 0) {
-            const need = w.mag - player.mag[w.id];
+            const effMag = getEffectiveMag(w);
+            const need = effMag - player.mag[w.id];
             const take = Math.min(need, player.reserve[w.id]);
             player.mag[w.id] += take;
             player.reserve[w.id] -= take;
@@ -3175,18 +4192,32 @@
           }
         }
 
-        // Camera position & FOV (ADS smooth zoom)
-        const targetFov = player.ads ? w.adsFov : (sprinting ? 78 : 72);
+        // Camera position, crouch/slide eye height, landing dip & strafe roll
+        const targetEye = player.slideTimer > 0 ? 0.92 : (player.crouching ? 1.05 : 1.72);
+        player.eyeHeight += (targetEye - player.eyeHeight) * Math.min(1, dt * 12);
+        player.landDip *= Math.pow(0.002, dt);
+
+        const targetFov = player.ads ? w.adsFov : (sprinting || player.slideTimer > 0 ? 79 : 72);
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 14);
         camera.updateProjectionMatrix();
 
-        const moving = Math.hypot(vx, vz) > 0.3 && player.onGround;
-        if (moving) player.bobPhase += dt * (sprinting ? 13 : 9);
-        const bobY = moving ? Math.sin(player.bobPhase) * 0.055 : 0;
-        const bobX = moving ? Math.cos(player.bobPhase * 0.5) * 0.03 : 0;
+        const horizSpd = Math.hypot(player.vx, player.vz);
+        const moving = horizSpd > 0.45 && player.onGround && player.slideTimer <= 0;
+        if (moving) {
+          player.bobPhase += dt * (sprinting ? 13.5 : (player.crouching ? 6.5 : 9.2));
+          const sinB = Math.sin(player.bobPhase);
+          if (player.lastBobSign > 0 && sinB <= 0) SFX.footstep(sprinting);
+          player.lastBobSign = sinB;
+        }
+        const bobY = moving ? Math.sin(player.bobPhase) * (sprinting ? 0.068 : 0.048) : 0;
+        const bobX = moving ? Math.cos(player.bobPhase * 0.5) * 0.032 : 0;
 
-        camera.position.set(player.x, player.y + 1.72 + bobY, player.z);
-        camera.rotation.set(player.pitch, player.yaw, 0);
+        // Strafe camera roll (±1.6°) + slide tilt (4°)
+        const targetRoll = (player.slideTimer > 0 ? 0.07 : 0) - rIn * 0.028;
+        player.roll += (targetRoll - player.roll) * Math.min(1, dt * 10);
+
+        camera.position.set(player.x, player.y + player.eyeHeight + bobY + player.landDip, player.z);
+        camera.rotation.set(player.pitch, player.yaw, player.roll);
 
         // Gun Rig Position (ADS center vs hip-fire right)
         player.recoilKick *= Math.pow(0.001, dt);
@@ -3203,12 +4234,22 @@
         weaponRig.position.z += (tz - weaponRig.position.z) * Math.min(1, dt * 18);
         weaponRig.rotation.x = (player.reloading ? -0.38 : 0) + player.recoilKick * 1.1;
 
-        // Interact prompt for Bank Briefcase
+        // Interact prompt: Bank Briefcase OR Walk-Up 3D Gun Shops
         const ip = document.getElementById('interactPrompt');
         if (missionObject && MISSIONS[activeMissionIdx].id === 'm2' && !missionState.intelTaken) {
-          const d = Math.hypot(player.x - missionObject.position.x, player.z - missionObject.position.z);
-          ip.style.display = d < 5.5 ? 'block' : 'none';
           missionObject.rotation.y += dt * 1.8;
+        }
+        const nearBriefcase = missionObject && MISSIONS[activeMissionIdx].id === 'm2' && !missionState.intelTaken &&
+          Math.hypot(player.x - missionObject.position.x, player.z - missionObject.position.z) < 5.5;
+        const nearShop = !nearBriefcase ? getNearbyShop() : null;
+        if (nearBriefcase) {
+          ip.className = 'interact-prompt';
+          ip.innerHTML = '<i class="fas fa-hand"></i> [E] Secure Bank Briefcase';
+          ip.style.display = 'block';
+        } else if (nearShop) {
+          ip.className = 'interact-prompt shop-prompt';
+          ip.innerHTML = `<i class="fas fa-store"></i> [E] Enter ${nearShop.name}`;
+          ip.style.display = 'block';
         } else {
           ip.style.display = 'none';
         }
@@ -3226,12 +4267,37 @@
           }
         }
 
-        // Update Enemies AI
-        for (const e of enemies) {
+        // Update Enemies AI + Dying Topple Physics
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          if (e.dying) {
+            e.deathTimer += dt;
+            e.x += e.deathVx * dt; e.z += e.deathVz * dt;
+            e.deathVx *= Math.pow(0.05, dt); e.deathVz *= Math.pow(0.05, dt);
+            e.mesh.position.set(e.x, 0, e.z);
+            const tipProg = Math.min(1, e.deathTimer / 0.45);
+            e.mesh.rotation.x = -tipProg * (Math.PI / 2);
+            if (e.deathTimer > 1.25) {
+              const s = Math.max(0.01, 1 - (e.deathTimer - 1.25) * 2.5);
+              e.mesh.scale.set(s, s, s);
+            }
+            if (e.deathTimer > 1.65) {
+              scene.remove(e.mesh);
+              enemies.splice(i, 1);
+            }
+            continue;
+          }
           if (!e.alive) continue;
           const dx = player.x - e.x, dz = player.z - e.z;
           const dist = Math.hypot(dx, dz);
           const canSee = dist < e.range && hasLineOfSight(e.x, 1.5 * e.scale, e.z, player.x, player.y + 1.5, player.z);
+
+          if (e.flinchTimer > 0) {
+            e.flinchTimer -= dt;
+            e.mesh.rotation.x = 0.22;
+          } else {
+            e.mesh.rotation.x = 0;
+          }
 
           if (canSee || dist < 14) {
             e.mesh.rotation.y = Math.atan2(dx, dz);
@@ -3263,7 +4329,7 @@
           e.mesh.position.set(e.x, 0, e.z);
         }
 
-        // Update Loot Pickups
+        // Update Loot & Valuable Pickups
         for (let i = lootItems.length - 1; i >= 0; i--) {
           const l = lootItems[i];
           l.life -= dt;
@@ -3272,7 +4338,10 @@
           if (Math.hypot(player.x - l.x, player.z - l.z) < 2.2) {
             SFX.pickup();
             if (l.type === 'cash') { saveData.cash += 50; showBanner('+$50 CASH'); }
-            else if (l.type === 'med') { player.meds++; showBanner('+1 MEDKIT [H]'); }
+            else if (l.type === 'med') { saveData.inventory.meds++; showBanner('+1 MEDKIT [H]'); }
+            else if (l.type === 'watch') { saveData.inventory.valuables.watch++; showBanner('LOOT: SYNDICATE WATCH ($60) [BAG]'); }
+            else if (l.type === 'drive') { saveData.inventory.valuables.drive++; showBanner('LOOT: ENCRYPTED DRIVE ($95) [BAG]'); }
+            else if (l.type === 'badge') { saveData.inventory.valuables.badge++; showBanner('BOSS GOLD BADGE ($250)! [BAG]'); }
             else if (l.type === 'ammo') {
               const cw = getWeapon();
               player.reserve[cw.id] += Math.ceil(cw.mag * 1.5);
@@ -3286,11 +4355,12 @@
           if (l.life <= 0) { scene.remove(l.mesh); lootItems.splice(i, 1); }
         }
 
-        // Update Grenades
+        // Update Grenades (spin & bounce)
         for (let i = grenades.length - 1; i >= 0; i--) {
           const g = grenades[i];
           g.fuse -= dt;
           g.v.y -= 20 * dt;
+          g.mesh.rotation.x += dt * 7; g.mesh.rotation.z += dt * 5;
           const nx = g.mesh.position.x + g.v.x * dt;
           const nz = g.mesh.position.z + g.v.z * dt;
           if (pointHitsCollider(nx, g.mesh.position.y, g.mesh.position.z, 0.2)) g.v.x *= -0.5;
@@ -3298,7 +4368,8 @@
           if (pointHitsCollider(g.mesh.position.x, g.mesh.position.y, nz, 0.2)) g.v.z *= -0.5;
           else g.mesh.position.z = nz;
           g.mesh.position.y += g.v.y * dt;
-          if (g.mesh.position.y < 0.18) { g.mesh.position.y = 0.18; g.v.y *= -0.45; g.v.x *= 0.72; g.v.z *= 0.72; }
+          const floorY = getSupportHeightAt(g.mesh.position.x, g.mesh.position.z, g.mesh.position.y, 0.2) + 0.18;
+          if (g.mesh.position.y < floorY) { g.mesh.position.y = floorY; g.v.y *= -0.45; g.v.x *= 0.72; g.v.z *= 0.72; }
           if (g.fuse <= 0) {
             const p = g.mesh.position.clone();
             scene.remove(g.mesh); grenades.splice(i, 1);
@@ -3328,6 +4399,42 @@
         if (pt.grow) { pt.mesh.scale.addScalar(pt.grow * dt); pt.mesh.material.opacity = Math.max(0, pt.life * 2.5); }
         else { pt.v.y -= 14 * dt; pt.mesh.position.addScaledVector(pt.v, dt); }
         if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); }
+      }
+
+      // Update Shell Casings (spinning & bouncing)
+      for (let i = shellCasings.length - 1; i >= 0; i--) {
+        const sc = shellCasings[i];
+        sc.life -= dt;
+        sc.v.y -= 18 * dt;
+        sc.mesh.position.addScaledVector(sc.v, dt);
+        sc.mesh.rotation.x += sc.rv.x * dt;
+        sc.mesh.rotation.z += sc.rv.z * dt;
+        if (sc.mesh.position.y < 0.09) {
+          sc.mesh.position.y = 0.09;
+          sc.v.y *= -0.42; sc.v.x *= 0.65; sc.v.z *= 0.65;
+          sc.rv.multiplyScalar(0.7);
+        }
+        if (sc.life <= 0) { scene.remove(sc.mesh); shellCasings.splice(i, 1); }
+      }
+
+      // Drifting 3D Clouds
+      for (const c of clouds) {
+        c.position.x += c.userData.speed * dt;
+        if (c.position.x > 165) c.position.x = -165;
+      }
+
+      // Animated Central Park Fountain Droplets
+      for (const fd of fountainDrops) {
+        fd.phase = (fd.phase + dt * 0.85) % 1;
+        const r = fd.phase * 2.85;
+        const y = 2.8 + Math.sin(fd.phase * Math.PI) * 1.45 - fd.phase * 1.9;
+        fd.mesh.position.set(-30 + Math.cos(fd.ang) * r, Math.max(0.7, y), -30 + Math.sin(fd.ang) * r);
+      }
+
+      // Pulsing Emerald Gun Shop Pads
+      const pulse = 1 + Math.sin(now * 0.005) * 0.09;
+      for (const s of gunShops) {
+        s.ring.scale.set(pulse, pulse, 1);
       }
 
       if (missionBeacon) {
@@ -3361,7 +4468,8 @@
     }
 
     // Boot
-    equipWeapon('rifle');
+    equipWeapon(saveData.loadout[1] || saveData.loadout[0] || 'rifle');
+    updateWeaponStripUI();
     startMission(0);
     applyTimeOfDay('day');
     updateHud();

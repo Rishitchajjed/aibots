@@ -318,7 +318,7 @@
       position: absolute;
       top: 10px;
       left: 10px;
-      z-index: 20;
+      z-index: 28;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -386,16 +386,19 @@
       top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(380px, 56vw);
+      width: min(340px, 44vw);
       background: rgba(10, 15, 28, 0.88);
       border: 1.5px solid #ef4444;
       border-radius: 10px;
       padding: 5px 12px;
-      z-index: 21;
+      z-index: 26;
       display: none;
       text-align: center;
       box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
       pointer-events: none;
+    }
+    @media (max-width: 1060px) {
+      .boss-bar-wrap { top: 108px; width: min(300px, 56vw); }
     }
     .boss-bar-title { font-size: 0.72rem; font-weight: 900; color: #fca5a5; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 3px; }
     .boss-bar-track { height: 8px; background: rgba(255,255,255,0.14); border-radius: 5px; overflow: hidden; }
@@ -406,7 +409,7 @@
       position: absolute;
       top: 10px;
       right: 10px;
-      z-index: 20;
+      z-index: 28;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -1257,12 +1260,13 @@
         <div class="overlay-panel">
           <h2 class="overlay-title" id="overlayTitle">CITY OPS 3D</h2>
           <p class="overlay-sub" id="overlaySub">
-            Expanded <strong>420m×420m open-world city</strong> with <strong>drivable cars</strong>, <strong>2 ownable Car Showrooms</strong> (buy, sell, upgrade &amp; paint), <strong>3 walk-in Homes</strong>, <strong>18 lootable walking NPCs</strong>, South Harbor pier, Suburban Hills, <strong>retail gun shops</strong>, anywhere <strong>Black Market</strong>, and 6 missions.
+            Expanded <strong>420m×420m photorealistic city</strong> with <strong>10 iconic supercars</strong> (Lamborghini, Ferrari, Bugatti, Pagani, Rolls-Royce, Porsche, BMW, Mercedes), <strong>12 tactical missions</strong>, visible police &amp; civilian faces, <strong>auto local save</strong>, showrooms, homes &amp; Black Market.
           </p>
           <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
             <button class="deploy-btn" id="deployBtn" onclick="startOrResumeGame()"><i class="fas fa-play"></i> DEPLOY TO CITY</button>
-            <button class="pill-btn pill-btn-gold" style="padding:10px 18px; font-size:0.86rem;" onclick="openMissionsModal()"><i class="fas fa-list-check"></i> Missions</button>
+            <button class="pill-btn pill-btn-gold" style="padding:10px 18px; font-size:0.86rem;" onclick="openMissionsModal()"><i class="fas fa-list-check"></i> Missions (12)</button>
             <button class="pill-btn" style="padding:10px 18px; font-size:0.86rem;" onclick="openBlackMarket()"><i class="fas fa-skull-crossbones"></i> Black Market</button>
+            <button class="pill-btn" id="resetSaveBtn" style="padding:10px 14px; font-size:0.78rem; display:none; border-color:rgba(239,68,68,0.5); color:#fca5a5;" onclick="resetSavedProgress()"><i class="fas fa-trash"></i> Reset Save</button>
           </div>
           <div class="controls-mini-grid">
             <div class="ctrl-chip"><strong>WASD</strong> Move / Drive</div>
@@ -1343,7 +1347,7 @@
         <span id="showroomStatusText"><i class="fas fa-tag"></i> Buy, sell, repaint, upgrade vehicles, or buy this dealership!</span>
       </div>
       <div class="ops-tabs">
-        <button class="ops-tab-btn active" id="srTabBuy" onclick="window.__ops.setShowroomTab('buy')"><i class="fas fa-car"></i> Buy Cars (6)</button>
+        <button class="ops-tab-btn active" id="srTabBuy" onclick="window.__ops.setShowroomTab('buy')"><i class="fas fa-car"></i> Buy Cars (10)</button>
         <button class="ops-tab-btn" id="srTabTune" onclick="window.__ops.setShowroomTab('tune')"><i class="fas fa-wrench"></i> Upgrade &amp; Paint</button>
         <button class="ops-tab-btn" id="srTabSell" onclick="window.__ops.setShowroomTab('sell')"><i class="fas fa-hand-holding-dollar"></i> Sell Car</button>
         <button class="ops-tab-btn" id="srTabBiz" onclick="window.__ops.setShowroomTab('biz')"><i class="fas fa-building-columns"></i> Buy Showroom</button>
@@ -1433,10 +1437,11 @@
     }
 
     // =========================================================================
-    // 1. PERSISTENT SAVE STATE & CONFIG (v3)
+    // 1. PERSISTENT SAVE STATE & CONFIG (v4 with Full Session Continue)
     // =========================================================================
-    const SAVE_KEY = 'cityops_3d_save_v3';
-    const LEGACY_SAVE_KEYS = ['cityops_3d_save_v2', 'cityops_3d_save_v1'];
+    const SAVE_KEY = 'cityops_3d_save_v4';
+    const LEGACY_SAVE_KEYS = ['cityops_3d_save_v3', 'cityops_3d_save_v2', 'cityops_3d_save_v1'];
+    const LEGACY_CAR_MAP = { muscle: 'bmw', suv: 'mercedes_g', van: 'mercedes_g', super: 'ferrari', hyper: 'lamborghini' };
     const DEFAULT_INVENTORY = () => ({
       meds: 2,
       armorPlates: 1,
@@ -1461,7 +1466,8 @@
       upgMag: 0,
       upgRecoil: 0,
       upgReload: 0,
-      upgHealth: 0
+      upgHealth: 0,
+      session: null
     };
 
     function sanitizeLoadout(rawLoadout, unlocked) {
@@ -1479,6 +1485,10 @@
       return out;
     }
 
+    function normalizeCarType(t) {
+      return LEGACY_CAR_MAP[t] || t || 'sedan';
+    }
+
     function loadSave() {
       try {
         let raw = localStorage.getItem(SAVE_KEY);
@@ -1488,7 +1498,7 @@
             if (raw) break;
           }
         }
-        if (!raw) return { ...DEFAULT_SAVE, loadout: [...DEFAULT_SAVE.loadout], inventory: DEFAULT_INVENTORY(), ownedCars: [], ownedShowrooms: [], showroomVault: { metro_auto: 0, apex_motors: 0 }, ownedHomes: [] };
+        if (!raw) return { ...DEFAULT_SAVE, loadout: [...DEFAULT_SAVE.loadout], inventory: DEFAULT_INVENTORY(), ownedCars: [], ownedShowrooms: [], showroomVault: { metro_auto: 0, apex_motors: 0 }, ownedHomes: [], session: null };
         const parsed = JSON.parse(raw);
         const unlocked = Array.isArray(parsed.unlockedWeapons)
           ? Array.from(new Set(['pistol', 'rifle', ...parsed.unlockedWeapons]))
@@ -1496,16 +1506,20 @@
         const rawInv = parsed.inventory || {};
         const rawVal = rawInv.valuables || {};
         const rawVault = parsed.showroomVault || {};
+        const mappedCars = Array.isArray(parsed.ownedCars)
+          ? parsed.ownedCars.map(c => ({ ...c, type: normalizeCarType(c.type) }))
+          : [];
         return {
           ...DEFAULT_SAVE,
           ...parsed,
           unlockedWeapons: unlocked,
           loadout: sanitizeLoadout(parsed.loadout, unlocked),
-          ownedCars: Array.isArray(parsed.ownedCars) ? parsed.ownedCars : [],
+          ownedCars: mappedCars,
           ownedShowrooms: Array.isArray(parsed.ownedShowrooms) ? parsed.ownedShowrooms : [],
           showroomVault: { metro_auto: rawVault.metro_auto || 0, apex_motors: rawVault.apex_motors || 0 },
           ownedHomes: Array.isArray(parsed.ownedHomes) ? parsed.ownedHomes : [],
           activeHome: parsed.activeHome || null,
+          session: parsed.session && parsed.session.hasSavedState ? parsed.session : null,
           inventory: {
             meds: typeof rawInv.meds === 'number' ? rawInv.meds : 2,
             armorPlates: typeof rawInv.armorPlates === 'number' ? rawInv.armorPlates : 1,
@@ -1522,13 +1536,35 @@
           completedMissions: Array.isArray(parsed.completedMissions) ? parsed.completedMissions : []
         };
       } catch (_) {
-        return { ...DEFAULT_SAVE, loadout: [...DEFAULT_SAVE.loadout], inventory: DEFAULT_INVENTORY(), ownedCars: [], ownedShowrooms: [], showroomVault: { metro_auto: 0, apex_motors: 0 }, ownedHomes: [] };
+        return { ...DEFAULT_SAVE, loadout: [...DEFAULT_SAVE.loadout], inventory: DEFAULT_INVENTORY(), ownedCars: [], ownedShowrooms: [], showroomVault: { metro_auto: 0, apex_motors: 0 }, ownedHomes: [], session: null };
       }
     }
 
     const saveData = loadSave();
     function persistSave() {
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (_) {}
+    }
+    let saveReady = false;
+    function saveFullProgress() {
+      if (!saveReady || typeof player === 'undefined' || !player || player.dead) return;
+      saveData.session = {
+        hasSavedState: true,
+        x: Math.max(-WORLD_HALF + 4, Math.min(WORLD_HALF - 4, player.x)),
+        y: 0,
+        z: Math.max(-WORLD_HALF + 4, Math.min(155, player.z)),
+        yaw: player.yaw,
+        pitch: player.pitch,
+        hp: player.hp,
+        armor: player.armor,
+        weaponId: player.weaponId,
+        mag: { ...player.mag },
+        reserve: { ...player.reserve },
+        activeMissionIdx: typeof activeMissionIdx === 'number' ? activeMissionIdx : 0,
+        timeIdx: typeof timeIdx === 'number' ? timeIdx : 0,
+        qualityIdx: typeof qualityIdx === 'number' ? qualityIdx : 0,
+        savedAt: Date.now()
+      };
+      persistSave();
     }
 
     // 8-Gun Arsenal Blueprint
@@ -1552,12 +1588,16 @@
     ];
 
     const CAR_CATALOG = [
-      { type: 'sedan',  name: 'Metro Sedan',     cost: 450,  maxSpd: 24, accel: 16, handling: 2.5, hp: 180, streetSell: 180, color: 0xdc2626, desc: 'Reliable daily city cruiser.' },
-      { type: 'muscle', name: 'V8 Muscle Coupe', cost: 900,  maxSpd: 30, accel: 21, handling: 2.7, hp: 220, streetSell: 300, desc: 'Rear-wheel V8 beast with hood scoop & spoiler.', color: 0xf59e0b },
-      { type: 'suv',    name: 'Tactical SUV',    cost: 1250, maxSpd: 25, accel: 17, handling: 2.3, hp: 340, streetSell: 340, color: 0x2563eb, desc: 'Heavy off-road armor with roof rack.' },
-      { type: 'van',    name: 'Armored Van',     cost: 1800, maxSpd: 22, accel: 14, handling: 2.0, hp: 480, streetSell: 420, color: 0x334155, desc: 'Bulletproof ramming fortress.' },
-      { type: 'super',  name: 'Apex Supercar',   cost: 2400, maxSpd: 37, accel: 27, handling: 3.1, hp: 210, streetSell: 550, color: 0x06b6d4, desc: 'Low-slung wedge racer with rear wing.' },
-      { type: 'hyper',  name: 'Solaris Hyper GT',cost: 4200, maxSpd: 44, accel: 32, handling: 3.4, hp: 260, streetSell: 750, color: 0xeab308, desc: 'Ultra-fast flagship hypercar with LED tail bar.' }
+      { type: 'sedan',       name: 'Metro Sedan',             cost: 450,  maxSpd: 24, accel: 16, handling: 2.5, hp: 180, streetSell: 180,  color: 0xdc2626, desc: 'Reliable daily city cruiser.' },
+      { type: 'bmw',         name: 'BMW M4 Competition',      cost: 1150, maxSpd: 32, accel: 23, handling: 2.8, hp: 230, streetSell: 380,  color: 0x0284c7, desc: 'Twin kidney grilles, angel-eye LEDs & M carbon lip.' },
+      { type: 'mercedes_g',  name: 'Mercedes-AMG G63',        cost: 1650, maxSpd: 27, accel: 19, handling: 2.4, hp: 420, streetSell: 480,  color: 0x111827, desc: 'Iconic boxy G-Wagon with Panamericana grille & side pipes.' },
+      { type: 'mercedes_gt', name: 'Mercedes-AMG GT R',       cost: 2200, maxSpd: 36, accel: 26, handling: 3.0, hp: 240, streetSell: 620,  color: 0x10b981, desc: 'Long coupe hood, vertical-slat grille & fixed GT wing.' },
+      { type: 'porsche',     name: 'Porsche 911 GT3 RS',      cost: 2800, maxSpd: 39, accel: 29, handling: 3.3, hp: 230, streetSell: 760,  color: 0xf8fafc, desc: 'Oval headlights, wide fenders & swan-neck GT3 RS wing.' },
+      { type: 'ferrari',     name: 'Ferrari SF90 Stradale',   cost: 3600, maxSpd: 43, accel: 32, handling: 3.3, hp: 240, streetSell: 950,  color: 0xdc2626, desc: 'Rosso Corsa wedge, engine glass & quad rear taillights.' },
+      { type: 'lamborghini', name: 'Lamborghini Aventador SVJ',cost: 4400, maxSpd: 46, accel: 35, handling: 3.4, hp: 250, streetSell: 1150, color: 0x22c55e, desc: 'Sharp stealth nose, Y-shaped DRLs & SVJ aero wing.' },
+      { type: 'rollsroyce',  name: 'Rolls-Royce Phantom',     cost: 4800, maxSpd: 31, accel: 20, handling: 2.4, hp: 460, streetSell: 1200, color: 0x1e1b4b, desc: 'Two-tone regal saloon with Pantheon grille & gold ornament.' },
+      { type: 'pagani',      name: 'Pagani Huayra R',         cost: 5800, maxSpd: 49, accel: 37, handling: 3.6, hp: 260, streetSell: 1450, color: 0xe2e8f0, desc: 'Teardrop glass cockpit, aero flaps & quad center exhaust.' },
+      { type: 'bugatti',     name: 'Bugatti Chiron',          cost: 7500, maxSpd: 54, accel: 40, handling: 3.7, hp: 310, streetSell: 1800, color: 0x1d4ed8, desc: 'Two-tone blue/carbon body, horseshoe grille & C-line arch.' }
     ];
 
     const CAR_PAINTS = [
@@ -1571,8 +1611,8 @@
     ];
 
     const SHOWROOM_LOCATIONS = [
-      { id: 'metro_auto',  name: 'Metro Auto Showroom', sign: 'METRO AUTO',   x: 92,  z: -76, rotY: 0, padX: 92,  padZ: -66, driveX: 80,  driveZ: -64, buyCost: 2500, incomePerMin: 140, accent: 0x38bdf8, signBg: '#0c4a6e', signFg: '#bae6fd', display: ['sedan', 'super'] },
-      { id: 'apex_motors', name: 'Apex Luxury Motors',  sign: 'APEX MOTORS',  x: -96, z: 92,  rotY: Math.PI, padX: -96, padZ: 82, driveX: -84, driveZ: 78, buyCost: 5000, incomePerMin: 280, accent: 0xfacc15, signBg: '#422006', signFg: '#fef08a', display: ['muscle', 'hyper'] }
+      { id: 'metro_auto',  name: 'Metro Auto Showroom', sign: 'METRO AUTO',   x: 92,  z: -76, rotY: 0, padX: 92,  padZ: -66, driveX: 80,  driveZ: -64, buyCost: 2500, incomePerMin: 140, accent: 0x38bdf8, signBg: '#0c4a6e', signFg: '#bae6fd', display: ['bmw', 'ferrari'] },
+      { id: 'apex_motors', name: 'Apex Luxury Motors',  sign: 'APEX MOTORS',  x: -96, z: 92,  rotY: Math.PI, padX: -96, padZ: 82, driveX: -84, driveZ: 78, buyCost: 5000, incomePerMin: 280, accent: 0xfacc15, signBg: '#422006', signFg: '#fef08a', display: ['lamborghini', 'rollsroyce'] }
     ];
 
     const HOME_LOCATIONS = [
@@ -1587,14 +1627,20 @@
       { id: 'tacsup',   name: 'Tactical Supply Store',sign: 'TACTICAL SUPPLY',   x: 69,   z: -12,   rotY: 0,           padX: 69,   padZ: -7.4, accent: 0x38bdf8, signBg: '#0c4a6e', signFg: '#bae6fd' }
     ];
 
-    // 6 Escalating Story Missions
+    // 12 Escalating Story Missions across the 420m City
     const MISSIONS = [
-      { id: 'm1', title: 'Downtown Sweep',         desc: 'Clear 6 hostile guards patrolling Central Park & Main Avenue.', reward: 250, landmark: { x: -24, z: -20 }, type: 'kill', targetCount: 6 },
-      { id: 'm2', title: 'Bank Heist Intercept',   desc: 'Reach City Bank, grab the vault briefcase [E], and clear 7 guards.', reward: 400, landmark: { x: -30, z: 22 }, type: 'intel_kill', targetCount: 7 },
-      { id: 'm3', title: 'Depot Sabotage',         desc: 'Shoot & blow up 3 marked ammo crates at Industrial Depot and clear 6 guards.', reward: 500, landmark: { x: -82, z: -26 }, type: 'crates_kill', targetCount: 3 },
-      { id: 'm4', title: 'Highway Marksmen',       desc: 'Assault Metro Gas Station Plaza and eliminate 8 marksmen & patrol units.', reward: 600, landmark: { x: 30, z: 26 }, type: 'kill', targetCount: 8 },
-      { id: 'm5', title: 'Helipad Holdout',        desc: 'Reach the Military Outpost Helipad and hold the zone for 15 seconds!', reward: 750, landmark: { x: 86, z: 30 }, type: 'hold', targetCount: 15 },
-      { id: 'm6', title: 'Kingpin Showdown',       desc: 'Defeat the Syndicate Commander (Boss) and escort squad in Downtown Square.', reward: 1200, landmark: { x: 24, z: -18 }, type: 'boss', targetCount: 1 }
+      { id: 'm1',  title: 'Downtown Sweep',         desc: 'Clear 6 police guards patrolling Central Park & Main Avenue.', reward: 250, landmark: { x: -24, z: -20 }, type: 'kill', targetCount: 6 },
+      { id: 'm2',  title: 'Bank Heist Intercept',   desc: 'Reach City Bank, grab the vault briefcase [E], and clear 7 officers.', reward: 400, landmark: { x: -30, z: 22 }, intelPos: { x: -30, z: 20.5 }, type: 'intel_kill', targetCount: 7 },
+      { id: 'm3',  title: 'Depot Sabotage',         desc: 'Shoot & blow up 3 marked ammo crates at Industrial Depot and clear 6 guards.', reward: 500, landmark: { x: -82, z: -26 }, type: 'crates_kill', targetCount: 6 },
+      { id: 'm4',  title: 'Highway Marksmen',       desc: 'Assault Metro Gas Station Plaza and eliminate 8 marksmen & patrol units.', reward: 600, landmark: { x: 30, z: 26 }, type: 'kill', targetCount: 8 },
+      { id: 'm5',  title: 'Helipad Holdout',        desc: 'Reach the Military Outpost Helipad and hold the zone for 15 seconds!', reward: 750, landmark: { x: 86, z: 30 }, type: 'hold', targetCount: 15 },
+      { id: 'm6',  title: 'Kingpin Showdown',       desc: 'Defeat the Syndicate Commander (Boss) and escort squad in Downtown Square.', reward: 1200, landmark: { x: 24, z: -18 }, type: 'boss', targetCount: 1 },
+      { id: 'm7',  title: 'Auto Row Ambush',        desc: 'Clear 8 corrupt police officers outside Metro Auto Showroom.', reward: 950, landmark: { x: 92, z: -54 }, type: 'kill', targetCount: 8 },
+      { id: 'm8',  title: 'Harbor Contraband Raid', desc: 'Blow up 3 contraband crates at South Harbor Pier and clear 7 guards.', reward: 1100, landmark: { x: 0, z: 146 }, type: 'crates_kill', targetCount: 7 },
+      { id: 'm9',  title: 'Suburban Villa Siege',   desc: 'Secure the intel laptop [E] in Suburban Hills and clear 8 SWAT officers.', reward: 1250, landmark: { x: -150, z: -68 }, intelPos: { x: -150, z: -76 }, type: 'intel_kill', targetCount: 8 },
+      { id: 'm10', title: 'Apex Highway Takedown',  desc: 'Eliminate 9 elite highway marksmen & SWAT units near Apex Motors.', reward: 1400, landmark: { x: -96, z: 70 }, type: 'kill', targetCount: 9 },
+      { id: 'm11', title: 'Skyline Mansion Defense',desc: 'Hold the Skyline Mansion courtyard for 20 seconds against incoming waves!', reward: 1650, landmark: { x: 150, z: 74 }, type: 'hold', targetCount: 20 },
+      { id: 'm12', title: 'Police Chief Final Raid',desc: 'Defeat the Armored Police Chief Boss and 6 SWAT escorts on North Highway!', reward: 2500, landmark: { x: 0, z: -122 }, type: 'boss', targetCount: 1 }
     ];
 
     // =========================================================================
@@ -1783,6 +1829,32 @@
     renderer.toneMappingExposure = 1.12;
     resizeRenderer();
     window.addEventListener('resize', resizeRenderer);
+
+    // Procedural Sky/City Environment Reflections (PMREMGenerator) for Metallic Cars & Glass
+    try {
+      const envCanvas = document.createElement('canvas');
+      envCanvas.width = 256; envCanvas.height = 128;
+      const ectx = envCanvas.getContext('2d');
+      const eg = ectx.createLinearGradient(0, 0, 0, 128);
+      eg.addColorStop(0.0, '#1e6cc4');
+      eg.addColorStop(0.35, '#8ec5f0');
+      eg.addColorStop(0.49, '#f0f9ff');
+      eg.addColorStop(0.55, '#475569');
+      eg.addColorStop(1.0, '#1e293b');
+      ectx.fillStyle = eg; ectx.fillRect(0, 0, 256, 128);
+      // Warm sun hotspot reflection
+      const sg = ectx.createRadialGradient(180, 34, 2, 180, 34, 34);
+      sg.addColorStop(0, 'rgba(255,250,220,0.95)');
+      sg.addColorStop(1, 'rgba(255,250,220,0)');
+      ectx.fillStyle = sg; ectx.fillRect(140, 0, 80, 72);
+      const envTex = new THREE.CanvasTexture(envCanvas);
+      envTex.mapping = THREE.EquirectangularReflectionMapping;
+      envTex.encoding = THREE.sRGBEncoding;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      scene.environment = pmrem.fromEquirectangular(envTex).texture;
+      envTex.dispose(); pmrem.dispose();
+    } catch (_) {}
 
     // Sky Dome Procedural Textures (Day / Sunset / Starry Night)
     function makeSkyTex(stops, withStars = false) {
@@ -2121,7 +2193,132 @@
         ctx.fillRect(w/2 - 44, h/2 - 10, 88, 20);
       });
 
-      return { asphaltTex, glassTex, brickTex, bankStoneTex, warehouseTex, sidewalkTex, grassTex, containerTex, signTex, helipadTex };
+      // Soft radial ground contact shadow blob (under cars, NPCs, police, trees)
+      const shadowBlobTex = makeCanvasTex(128, 128, (ctx, w, h) => {
+        const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 60);
+        g.addColorStop(0, 'rgba(0,0,0,0.46)');
+        g.addColorStop(0.65, 'rgba(0,0,0,0.18)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      });
+      shadowBlobTex.wrapS = THREE.ClampToEdgeWrapping;
+      shadowBlobTex.wrapT = THREE.ClampToEdgeWrapping;
+
+      // Tree bark & dappled leaf textures
+      const barkTex = makeCanvasTex(128, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#5b3f2b'; ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 60; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#452f20' : '#705038';
+          ctx.fillRect(Math.random() * w, 0, 2 + Math.random() * 4, h);
+        }
+      }, 1, 2);
+
+      const leafTex = makeCanvasTex(128, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#2d6a3e'; ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 240; i++) {
+          ctx.fillStyle = ['#235933', '#3b874f', '#4ca660', '#1e4d2b'][i % 4];
+          ctx.beginPath(); ctx.arc(Math.random() * w, Math.random() * h, 4 + Math.random() * 6, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+
+      // Animated Harbor ocean ripple texture
+      const waterTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(0, 0, w, h);
+        for (let y = 0; y < h; y += 16) {
+          ctx.fillStyle = 'rgba(186,230,253,0.18)';
+          ctx.beginPath();
+          for (let x = 0; x <= w; x += 16) {
+            const wy = y + Math.sin((x / w) * Math.PI * 4) * 3;
+            if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+          }
+          ctx.lineTo(w, y + 6); ctx.lineTo(0, y + 6); ctx.closePath(); ctx.fill();
+        }
+      }, 14, 4);
+
+      return { asphaltTex, glassTex, brickTex, bankStoneTex, warehouseTex, sidewalkTex, grassTex, containerTex, signTex, helipadTex, shadowBlobTex, barkTex, leafTex, waterTex };
+    }
+
+    // Crisp 128x128 painted human face texture (eyes, brows, nose, mouth, optional shades/mustache)
+    function makeFaceTex(opts = {}) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = opts.skin || '#e5b892';
+      ctx.fillRect(0, 0, 128, 128);
+      // Soft cheek & forehead shading
+      const sh = ctx.createLinearGradient(0, 0, 0, 128);
+      sh.addColorStop(0, 'rgba(0,0,0,0.08)');
+      sh.addColorStop(0.5, 'rgba(255,255,255,0.04)');
+      sh.addColorStop(1, 'rgba(0,0,0,0.12)');
+      ctx.fillStyle = sh; ctx.fillRect(0, 0, 128, 128);
+      // Rosy cheeks for civilians
+      if (opts.smile) {
+        ctx.fillStyle = 'rgba(220,100,100,0.18)';
+        ctx.beginPath(); ctx.arc(28, 76, 12, 0, Math.PI * 2); ctx.arc(100, 76, 12, 0, Math.PI * 2); ctx.fill();
+      }
+      // Eyebrows
+      ctx.strokeStyle = opts.hair || '#2d1e14';
+      ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (opts.stern) {
+        ctx.moveTo(22, 42); ctx.lineTo(48, 48);
+        ctx.moveTo(106, 42); ctx.lineTo(80, 48);
+      } else {
+        ctx.moveTo(24, 44); ctx.lineTo(48, 42);
+        ctx.moveTo(80, 42); ctx.lineTo(104, 44);
+      }
+      ctx.stroke();
+      // Eyes OR Aviator Sunglasses
+      if (opts.shades) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(16, 50, 40, 22); ctx.fillRect(72, 50, 40, 22);
+        ctx.fillRect(54, 54, 20, 6);
+        ctx.fillStyle = 'rgba(125,211,252,0.42)';
+        ctx.fillRect(20, 52, 14, 7); ctx.fillRect(76, 52, 14, 7);
+      } else {
+        // White sclera
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(37, 58, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(91, 58, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
+        // Iris & pupil
+        ctx.fillStyle = opts.eyeCol || '#2563eb';
+        ctx.beginPath(); ctx.arc(37, 58, 6.2, 0, Math.PI * 2); ctx.arc(91, 58, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(37, 58, 3.2, 0, Math.PI * 2); ctx.arc(91, 58, 3.2, 0, Math.PI * 2); ctx.fill();
+        // Catchlight spark
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(39, 55, 2, 0, Math.PI * 2); ctx.arc(93, 55, 2, 0, Math.PI * 2); ctx.fill();
+      }
+      // Nose bridge & nostrils shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.16)';
+      ctx.beginPath(); ctx.moveTo(64, 56); ctx.lineTo(56, 80); ctx.lineTo(72, 80); ctx.closePath(); ctx.fill();
+      // Mustache (optional)
+      if (opts.mustache) {
+        ctx.fillStyle = opts.hair || '#1f1610';
+        ctx.fillRect(42, 84, 44, 10);
+      }
+      // Mouth
+      ctx.strokeStyle = opts.smile ? '#9f1239' : '#7c3f34';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      if (opts.smile) ctx.arc(64, 92, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+      else { ctx.moveTo(46, 98); ctx.lineTo(82, 98); }
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function addContactShadow(parent, radiusX, radiusZ = radiusX, y = 0.035) {
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(radiusX * 2, radiusZ * 2),
+        new THREE.MeshBasicMaterial({ map: TEX.shadowBlobTex, transparent: true, depthWrite: false })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = y;
+      parent.add(m);
+      return m;
     }
 
     const TEX = createCityTextures();
@@ -2231,122 +2428,280 @@
       registerBoxCollider(x, 3, z, 0.35, 6, 0.35, 'prop');
     }
 
-    function addTree(x, z, scale = 1) {
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22 * scale, 0.34 * scale, 3.2 * scale, 7),
-        new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.95 })
-      );
-      trunk.position.set(x, 1.6 * scale, z);
-      trunk.castShadow = true;
-      WORLD_GROUP.add(trunk);
+    function addTree(x, z, scale = 1, kind = 'oak') {
+      const g = new THREE.Group();
+      const barkMat = new THREE.MeshStandardMaterial({ map: TEX.barkTex, roughness: 0.94 });
+      const leafMat1 = new THREE.MeshStandardMaterial({ map: TEX.leafTex, color: 0x3b8a4e, roughness: 0.85 });
+      const leafMat2 = new THREE.MeshStandardMaterial({ map: TEX.leafTex, color: 0x266335, roughness: 0.88 });
 
-      const leafMat = new THREE.MeshStandardMaterial({ color: 0x2d6a3e, roughness: 0.85 });
-      const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.9 * scale, 0), leafMat);
-      c1.position.set(x, 3.9 * scale, z); c1.castShadow = true;
-      WORLD_GROUP.add(c1);
-      const c2 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.3 * scale, 0), new THREE.MeshStandardMaterial({ color: 0x3b8a4e, roughness: 0.85 }));
-      c2.position.set(x + 0.5 * scale, 5.0 * scale, z - 0.3 * scale); c2.castShadow = true;
-      WORLD_GROUP.add(c2);
-      registerBoxCollider(x, 1.6 * scale, z, 0.8 * scale, 3.2 * scale, 0.8 * scale, 'prop');
+      if (kind === 'palm') {
+        // Curved ringed palm trunk + 6 arched radiating fronds
+        for (let i = 0; i < 6; i++) {
+          const seg = new THREE.Mesh(new THREE.CylinderGeometry((0.18 - i * 0.016) * scale, (0.22 - i * 0.016) * scale, 1.05 * scale, 7), barkMat);
+          seg.position.set(Math.sin(i * 0.25) * 0.28 * scale, (0.5 + i * 0.92) * scale, 0);
+          seg.rotation.z = -0.07 * (i < 4 ? 1 : 0.4);
+          seg.castShadow = true; g.add(seg);
+        }
+        const topX = Math.sin(5 * 0.25) * 0.28 * scale;
+        const topY = 5.65 * scale;
+        const frondMat = new THREE.MeshStandardMaterial({ color: 0x2f8544, roughness: 0.78, side: THREE.DoubleSide });
+        for (let f = 0; f < 6; f++) {
+          const ang = (f / 6) * Math.PI * 2;
+          const fg = new THREE.Group();
+          fg.position.set(topX, topY, 0);
+          fg.rotation.y = ang;
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.55 * scale, 0.08 * scale, 2.8 * scale), frondMat);
+          leaf.position.set(0, 0.15 * scale, 1.3 * scale); leaf.rotation.x = 0.28; leaf.castShadow = true;
+          fg.add(leaf);
+          const tip = new THREE.Mesh(new THREE.BoxGeometry(0.32 * scale, 0.06 * scale, 1.4 * scale), frondMat);
+          tip.position.set(0, -0.55 * scale, 2.9 * scale); tip.rotation.x = 0.78;
+          fg.add(tip);
+          g.add(fg);
+        }
+        addContactShadow(g, 2.2 * scale, 2.2 * scale, 0.04);
+      } else if (kind === 'pine') {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * scale, 0.34 * scale, 2.6 * scale, 7), barkMat);
+        trunk.position.y = 1.3 * scale; trunk.castShadow = true; g.add(trunk);
+        [
+          [2.1, 2.4, 2.6, 0x1b4d2e],
+          [1.7, 2.1, 3.8, 0x24633a],
+          [1.25, 1.8, 4.9, 0x2d7a47],
+          [0.75, 1.4, 5.9, 0x3b8f56]
+        ].forEach(([r, h, y, col]) => {
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(r * scale, h * scale, 8), new THREE.MeshStandardMaterial({ map: TEX.leafTex, color: col, roughness: 0.9 }));
+          cone.position.y = y * scale; cone.castShadow = true; g.add(cone);
+        });
+        addContactShadow(g, 2.0 * scale, 2.0 * scale, 0.04);
+      } else {
+        // Detailed oak with limbs + 5 layered foliage clusters
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.38 * scale, 3.4 * scale, 8), barkMat);
+        trunk.position.y = 1.7 * scale; trunk.castShadow = true; g.add(trunk);
+        [[-0.45, 0.55], [0.45, -0.5]].forEach(([rz, rx]) => {
+          const limb = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * scale, 0.14 * scale, 1.6 * scale, 6), barkMat);
+          limb.position.set(rz * 0.8 * scale, 2.8 * scale, rx * 0.4 * scale);
+          limb.rotation.z = rz; limb.castShadow = true; g.add(limb);
+        });
+        [[0, 4.1, 0, 1.8, leafMat1], [-0.95, 3.8, 0.4, 1.25, leafMat2], [0.95, 3.9, -0.35, 1.3, leafMat2], [0.15, 5.1, 0.25, 1.35, leafMat1], [-0.35, 4.5, -0.8, 1.1, leafMat1]].forEach(([lx, ly, lz, lr, mat]) => {
+          const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(lr * scale, 1), mat);
+          puff.position.set(lx * scale, ly * scale, lz * scale); puff.castShadow = true; g.add(puff);
+        });
+        addContactShadow(g, 2.3 * scale, 2.3 * scale, 0.04);
+      }
+      g.position.set(x, 0, z);
+      WORLD_GROUP.add(g);
+      registerBoxCollider(x, 1.6 * scale, z, 0.85 * scale, 3.2 * scale, 0.85 * scale, 'prop');
     }
 
     function createCarMesh(type = 'sedan', bodyColor = 0xdc2626) {
       const g = new THREE.Group();
-      const spec = {
-        sedan:  { len: 4.3, wid: 1.96, bodyH: 0.68, cabH: 0.60, cabL: 2.25, cabZ: -0.1, wheelR: 0.38 },
-        muscle: { len: 4.5, wid: 2.02, bodyH: 0.62, cabH: 0.52, cabL: 1.95, cabZ: -0.22, wheelR: 0.40 },
-        suv:    { len: 4.7, wid: 2.10, bodyH: 0.80, cabH: 0.78, cabL: 3.05, cabZ: -0.25, wheelR: 0.44 },
-        van:    { len: 5.3, wid: 2.15, bodyH: 1.52, cabH: 0,    cabL: 0,    cabZ: 0,     wheelR: 0.42 },
-        super:  { len: 4.6, wid: 2.12, bodyH: 0.48, cabH: 0.42, cabL: 1.80, cabZ: -0.12, wheelR: 0.38 },
-        hyper:  { len: 4.8, wid: 2.18, bodyH: 0.44, cabH: 0.38, cabL: 1.75, cabZ: -0.10, wheelR: 0.38 }
-      }[type] || { len: 4.3, wid: 1.96, bodyH: 0.68, cabH: 0.60, cabL: 2.25, cabZ: -0.1, wheelR: 0.38 };
-
-      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.62, roughness: 0.22 });
-      const darkTrim = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.4, roughness: 0.55 });
-      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.12 });
+      const specs = {
+        sedan:       { len: 4.35, wid: 1.96, bodyH: 0.62, cabH: 0.58, cabL: 2.25, cabZ: -0.10, wheelR: 0.38, calCol: 0x94a3b8 },
+        bmw:         { len: 4.65, wid: 2.02, bodyH: 0.58, cabH: 0.52, cabL: 2.05, cabZ: -0.18, wheelR: 0.39, calCol: 0x0ea5e9 },
+        mercedes_g:  { len: 4.75, wid: 2.12, bodyH: 0.96, cabH: 0.86, cabL: 3.25, cabZ: -0.22, wheelR: 0.45, calCol: 0xef4444 },
+        mercedes_gt: { len: 4.68, wid: 2.10, bodyH: 0.50, cabH: 0.44, cabL: 1.72, cabZ: -0.34, wheelR: 0.39, calCol: 0xfacc15 },
+        porsche:     { len: 4.55, wid: 2.08, bodyH: 0.48, cabH: 0.45, cabL: 1.88, cabZ: -0.12, wheelR: 0.39, calCol: 0xeab308 },
+        ferrari:     { len: 4.72, wid: 2.14, bodyH: 0.44, cabH: 0.40, cabL: 1.78, cabZ: -0.12, wheelR: 0.38, calCol: 0xfacc15 },
+        lamborghini: { len: 4.82, wid: 2.20, bodyH: 0.42, cabH: 0.36, cabL: 1.75, cabZ: -0.06, wheelR: 0.38, calCol: 0x22c55e },
+        rollsroyce:  { len: 5.55, wid: 2.16, bodyH: 0.72, cabH: 0.64, cabL: 2.95, cabZ: -0.18, wheelR: 0.43, calCol: 0xd1d5db },
+        pagani:      { len: 4.76, wid: 2.18, bodyH: 0.42, cabH: 0.40, cabL: 1.65, cabZ: -0.08, wheelR: 0.38, calCol: 0xef4444 },
+        bugatti:     { len: 4.78, wid: 2.22, bodyH: 0.46, cabH: 0.40, cabL: 1.82, cabZ: -0.10, wheelR: 0.40, calCol: 0x0ea5e9 }
+      };
+      const spec = specs[type] || specs.sedan;
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.78, roughness: 0.16 });
+      const carbonMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.52, roughness: 0.34 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.96, roughness: 0.10 });
+      const silverMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.18 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.92, roughness: 0.18 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0b1220, metalness: 0.92, roughness: 0.08 });
       const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
-      const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
-
-      const base = new THREE.Mesh(new THREE.BoxGeometry(spec.wid, spec.bodyH, spec.len), bodyMat);
-      base.position.y = spec.wheelR + spec.bodyH / 2 - 0.02;
-      base.castShadow = true; base.receiveShadow = true;
-      g.add(base);
-
-      if (type !== 'van') {
-        const cab = new THREE.Mesh(new THREE.BoxGeometry(spec.wid * 0.86, spec.cabH, spec.cabL), glassMat);
-        cab.position.set(0, base.position.y + spec.bodyH / 2 + spec.cabH / 2, spec.cabZ);
-        cab.castShadow = true; g.add(cab);
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(spec.wid * 0.84, 0.08, spec.cabL * 0.88), bodyMat);
-        roof.position.set(0, cab.position.y + spec.cabH / 2 + 0.03, spec.cabZ);
-        g.add(roof);
-        if (type === 'muscle') {
-          const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.95), darkTrim);
-          scoop.position.set(0, base.position.y + spec.bodyH / 2 + 0.08, spec.len * 0.25); g.add(scoop);
-          const wing = new THREE.Mesh(new THREE.BoxGeometry(spec.wid * 0.92, 0.07, 0.34), darkTrim);
-          wing.position.set(0, base.position.y + spec.bodyH / 2 + 0.32, -spec.len * 0.44); g.add(wing);
-        } else if (type === 'suv') {
-          [-0.65, 0.65].forEach(rx => {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, spec.cabL * 0.78), darkTrim);
-            rail.position.set(rx, roof.position.y + 0.09, spec.cabZ); g.add(rail);
-          });
-        } else if (type === 'super' || type === 'hyper') {
-          const wingW = spec.wid * 1.02;
-          const wing = new THREE.Mesh(new THREE.BoxGeometry(wingW, 0.07, 0.42), darkTrim);
-          wing.position.set(0, base.position.y + spec.bodyH / 2 + (type === 'hyper' ? 0.50 : 0.40), -spec.len * 0.45);
-          g.add(wing);
-          [-0.55, 0.55].forEach(sx => {
-            const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.16), darkTrim);
-            strut.position.set(sx, base.position.y + spec.bodyH / 2 + 0.22, -spec.len * 0.44); g.add(strut);
-          });
-          const splitter = new THREE.Mesh(new THREE.BoxGeometry(spec.wid * 1.02, 0.10, 0.38), darkTrim);
-          splitter.position.set(0, spec.wheelR * 0.55, spec.len / 2 + 0.05); g.add(splitter);
-        }
-      } else {
-        const windshield = new THREE.Mesh(new THREE.BoxGeometry(spec.wid * 0.88, 0.62, 0.08), glassMat);
-        windshield.position.set(0, 1.56, spec.len / 2 + 0.01); g.add(windshield);
-      }
-
-      // Headlights & Taillights
-      const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.15 });
+      const calMat = new THREE.MeshStandardMaterial({ color: spec.calCol, metalness: 0.5, roughness: 0.35 });
+      const hlMat = new THREE.MeshBasicMaterial({ color: 0xfefce8 });
+      const drlMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd });
       const tlMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-      if (type === 'hyper') {
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(spec.wid * 0.88, 0.12, 0.06), tlMat);
-        bar.position.set(0, base.position.y + 0.08, -spec.len / 2 - 0.02); g.add(bar);
-      }
-      [-spec.wid * 0.34, spec.wid * 0.34].forEach(ox => {
-        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.06), hlMat);
-        hl.position.set(ox, base.position.y + 0.06, spec.len / 2 + 0.02); g.add(hl);
-        if (type !== 'hyper') {
-          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.16, 0.06), tlMat);
-          tl.position.set(ox, base.position.y + 0.06, -spec.len / 2 - 0.02); g.add(tl);
-        }
-      });
+      const by = spec.wheelR + spec.bodyH / 2 - 0.03;
 
-      // Twin Nitro Exhaust Flames (visible while boosting)
+      const addB = (w, h, d, mat, x, y, z) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
+      };
+
+      // Main sculpted chassis + lower aero side skirts
+      addB(spec.wid, spec.bodyH, spec.len, bodyMat, 0, by, 0);
+      addB(spec.wid + 0.04, 0.10, spec.len * 0.72, carbonMat, 0, spec.wheelR * 0.55, 0);
+      // Rear diffuser
+      addB(spec.wid * 0.88, 0.18, 0.24, carbonMat, 0, spec.wheelR * 0.75, -spec.len / 2 - 0.04);
+
+      // Greenhouse cabin & roof
+      const cabY = by + spec.bodyH / 2 + spec.cabH / 2;
+      if (type === 'pagani') {
+        // Teardrop glass cockpit dome
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(spec.wid * 0.42, 14, 10), glassMat);
+        dome.scale.set(1, 0.56, 1.48); dome.position.set(0, cabY - 0.06, spec.cabZ); dome.castShadow = true; g.add(dome);
+      } else {
+        addB(spec.wid * 0.84, spec.cabH, spec.cabL, glassMat, 0, cabY, spec.cabZ);
+        const roofMat = type === 'rollsroyce' ? silverMat : (type === 'bmw' ? carbonMat : bodyMat);
+        addB(spec.wid * 0.82, 0.08, spec.cabL * 0.88, roofMat, 0, cabY + spec.cabH / 2 + 0.02, spec.cabZ);
+      }
+
+      const fz = spec.len / 2;
+      const rz = -spec.len / 2;
+
+      // Iconic Brand Styling Signatures
+      if (type === 'bmw') {
+        // Dual vertical BMW kidney grilles + angel-eye LEDs + M lip spoiler + quad exhaust
+        [-0.24, 0.24].forEach(gx => {
+          addB(0.32, 0.34, 0.08, carbonMat, gx, by + 0.02, fz + 0.02);
+          addB(0.36, 0.04, 0.09, chromeMat, gx, by + 0.19, fz + 0.02);
+          addB(0.36, 0.04, 0.09, chromeMat, gx, by - 0.15, fz + 0.02);
+        });
+        [-0.72, 0.72].forEach(hx => {
+          addB(0.38, 0.12, 0.07, hlMat, hx, by + 0.10, fz + 0.02);
+          addB(0.28, 0.04, 0.08, drlMat, hx, by + 0.05, fz + 0.03);
+          addB(0.42, 0.12, 0.06, tlMat, hx, by + 0.12, rz - 0.02);
+        });
+        addB(spec.wid * 0.86, 0.07, 0.18, carbonMat, 0, by + spec.bodyH / 2 + 0.06, rz + 0.12);
+        [-0.64, -0.48, 0.48, 0.64].forEach(ex => addB(0.09, 0.09, 0.18, chromeMat, ex, spec.wheelR * 0.7, rz - 0.08));
+      } else if (type === 'mercedes_g') {
+        // Boxy G-Wagon Panamericana chrome vertical grille + round LEDs + spare tire + side pipes
+        addB(1.06, 0.38, 0.09, carbonMat, 0, by + 0.12, fz + 0.02);
+        for (let sx = -0.44; sx <= 0.45; sx += 0.14) addB(0.03, 0.34, 0.10, chromeMat, sx, by + 0.12, fz + 0.03);
+        [-0.76, 0.76].forEach(hx => {
+          const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 14), hlMat);
+          ring.rotation.x = Math.PI / 2; ring.position.set(hx, by + 0.14, fz + 0.03); g.add(ring);
+          addB(0.14, 0.10, 0.16, new THREE.MeshBasicMaterial({ color: 0xf59e0b }), hx, by + spec.bodyH / 2 + 0.05, fz - 0.25);
+          addB(0.32, 0.14, 0.06, tlMat, hx, by + 0.08, rz - 0.02);
+        });
+        // Rear spare tire mount
+        const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 14), bodyMat);
+        spare.rotation.x = Math.PI / 2; spare.position.set(0.28, by + 0.28, rz - 0.14); g.add(spare);
+        // Side-exit dual chrome pipes
+        [-spec.wid / 2 - 0.04, spec.wid / 2 + 0.04].forEach(px => addB(0.09, 0.09, 0.72, chromeMat, px, spec.wheelR * 0.65, -0.5));
+      } else if (type === 'mercedes_gt') {
+        // Long hood GT R Panamericana grille + fixed carbon GT wing
+        addB(1.18, 0.26, 0.10, carbonMat, 0, by - 0.02, fz + 0.02);
+        for (let sx = -0.48; sx <= 0.49; sx += 0.12) addB(0.025, 0.22, 0.11, chromeMat, sx, by - 0.02, fz + 0.03);
+        [-0.78, 0.78].forEach(hx => {
+          addB(0.36, 0.11, 0.07, hlMat, hx, by + 0.10, fz + 0.02);
+          addB(0.48, 0.09, 0.06, tlMat, hx, by + 0.10, rz - 0.02);
+        });
+        addB(spec.wid * 0.96, 0.06, 0.36, carbonMat, 0, by + spec.bodyH / 2 + 0.36, rz + 0.18);
+        [-0.55, 0.55].forEach(sx => addB(0.07, 0.36, 0.14, carbonMat, sx, by + spec.bodyH / 2 + 0.18, rz + 0.18));
+      } else if (type === 'porsche') {
+        // Sloping hood, oval headlights, swan-neck GT3 RS wing, full-width crimson lightbar
+        addB(spec.wid * 0.88, 0.18, 0.6, bodyMat, 0, by - 0.08, fz - 0.2).rotation.x = 0.16;
+        [-0.74, 0.74].forEach(hx => {
+          const oval = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), hlMat);
+          oval.scale.set(1, 0.85, 0.55); oval.position.set(hx, by + 0.16, fz - 0.04); g.add(oval);
+        });
+        addB(spec.wid * 0.92, 0.10, 0.07, tlMat, 0, by + 0.12, rz - 0.02);
+        // Swan-neck towering GT3 RS wing
+        addB(spec.wid * 1.04, 0.07, 0.44, carbonMat, 0, by + spec.bodyH / 2 + 0.56, rz + 0.14);
+        [-0.45, 0.45].forEach(sx => addB(0.06, 0.58, 0.16, carbonMat, sx, by + spec.bodyH / 2 + 0.28, rz + 0.22));
+      } else if (type === 'ferrari') {
+        // SF90 black stripe, sculpted intakes, glass V8 engine deck, quad round taillights
+        addB(0.38, 0.03, spec.len * 0.94, carbonMat, 0, by + spec.bodyH / 2 + 0.01, 0);
+        addB(1.15, 0.26, 0.88, glassMat, 0, by + spec.bodyH / 2 + 0.02, rz + 0.88);
+        addB(0.75, 0.18, 0.62, new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.7 }), 0, by + spec.bodyH / 2 - 0.04, rz + 0.88);
+        [-0.76, 0.76].forEach(hx => {
+          addB(0.42, 0.09, 0.08, hlMat, hx, by + 0.10, fz + 0.02);
+        });
+        [-0.78, -0.48, 0.48, 0.78].forEach(tx => {
+          const tRound = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.08, 12), tlMat);
+          tRound.rotation.x = Math.PI / 2; tRound.position.set(tx, by + 0.09, rz - 0.02); g.add(tRound);
+        });
+        [-0.24, 0.24].forEach(ex => addB(0.12, 0.10, 0.16, chromeMat, ex, by - 0.02, rz - 0.08));
+      } else if (type === 'lamborghini') {
+        // Aventador SVJ razor nose, Y-shaped DRLs, V12 rear louvers, dramatic aero wing
+        addB(spec.wid * 0.96, 0.14, 0.45, carbonMat, 0, spec.wheelR * 0.56, fz + 0.04);
+        [-0.78, 0.78].forEach(hx => {
+          addB(0.36, 0.07, 0.08, drlMat, hx, by + 0.10, fz + 0.02);
+          addB(0.08, 0.14, 0.08, drlMat, hx * 0.82, by + 0.08, fz + 0.02);
+          addB(0.44, 0.08, 0.06, tlMat, hx, by + 0.10, rz - 0.02);
+        });
+        // Slatted rear V12 louvers
+        for (let lz = rz + 0.55; lz <= rz + 1.35; lz += 0.22) addB(1.12, 0.06, 0.10, carbonMat, 0, by + spec.bodyH / 2 + 0.05, lz);
+        addB(spec.wid * 1.06, 0.07, 0.46, carbonMat, 0, by + spec.bodyH / 2 + 0.54, rz + 0.10);
+        [-0.58, 0.58].forEach(sx => addB(0.08, 0.54, 0.18, carbonMat, sx, by + spec.bodyH / 2 + 0.27, rz + 0.14));
+        [-0.18, 0.18].forEach(ex => addB(0.14, 0.12, 0.18, goldMat, ex, by + 0.02, rz - 0.08));
+      } else if (type === 'rollsroyce') {
+        // Two-tone silver hood, tall chrome Pantheon grille, gold Spirit of Ecstasy, coachline
+        addB(spec.wid * 0.86, 0.04, 1.85, silverMat, 0, by + spec.bodyH / 2 + 0.015, fz - 0.92);
+        addB(0.92, 0.62, 0.12, chromeMat, 0, by + 0.04, fz + 0.04);
+        for (let sx = -0.36; sx <= 0.37; sx += 0.12) addB(0.025, 0.56, 0.14, carbonMat, sx, by + 0.04, fz + 0.05);
+        // Gold Spirit of Ecstasy hood ornament
+        addB(0.06, 0.18, 0.08, goldMat, 0, by + spec.bodyH / 2 + 0.10, fz - 0.08);
+        // Gold coachline stripe along sides
+        [-spec.wid / 2 - 0.01, spec.wid / 2 + 0.01].forEach(sx => addB(0.02, 0.04, spec.len * 0.86, goldMat, sx, by + 0.14, 0));
+        [-0.78, 0.78].forEach(hx => {
+          addB(0.42, 0.16, 0.08, hlMat, hx, by + 0.16, fz + 0.02);
+          addB(0.24, 0.22, 0.06, tlMat, hx, by + 0.10, rz - 0.02);
+        });
+      } else if (type === 'pagani') {
+        // Quad-pod headlights, active rear flaps, iconic center 4-pipe stacked exhaust cluster!
+        [-0.76, 0.76].forEach(hx => {
+          [-0.08, 0.08].forEach(ox => {
+            const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10), hlMat);
+            pod.rotation.x = Math.PI / 2; pod.position.set(hx + ox, by + 0.10, fz + 0.02); g.add(pod);
+          });
+          addB(0.38, 0.10, 0.07, tlMat, hx, by + 0.10, rz - 0.02);
+        });
+        [[-0.12, 0.08], [0.12, 0.08], [-0.12, -0.06], [0.12, -0.06]].forEach(([ex, ey]) => {
+          const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.22, 10), chromeMat);
+          pipe.rotation.x = Math.PI / 2; pipe.position.set(ex, by + ey, rz - 0.09); g.add(pipe);
+        });
+        [-0.64, 0.64].forEach(fx => addB(0.56, 0.06, 0.34, carbonMat, fx, by + spec.bodyH / 2 + 0.28, rz + 0.22));
+      } else if (type === 'bugatti') {
+        // Chiron two-tone black carbon rear, horseshoe grille, quad cube LEDs, C-line arch, lightbar
+        addB(spec.wid + 0.01, spec.bodyH + 0.01, spec.len * 0.44, carbonMat, 0, by, -spec.len * 0.28);
+        // Horseshoe front grille
+        const hs = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.12, 14), carbonMat);
+        hs.rotation.x = Math.PI / 2; hs.position.set(0, by - 0.02, fz + 0.03); g.add(hs);
+        const hsRim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 8, 16), chromeMat);
+        hsRim.position.set(0, by - 0.02, fz + 0.06); g.add(hsRim);
+        // Signature C-line chrome arch along sides
+        [-spec.wid / 2 - 0.02, spec.wid / 2 + 0.02].forEach(sx => addB(0.04, 0.56, 0.08, silverMat, sx, by + 0.12, -0.35));
+        // Quad LED headlights + full-width laser red rear lightbar
+        [-0.78, 0.78].forEach(hx => addB(0.42, 0.10, 0.08, drlMat, hx, by + 0.10, fz + 0.02));
+        addB(spec.wid * 0.94, 0.08, 0.07, tlMat, 0, by + 0.10, rz - 0.02);
+      } else {
+        // Metro Sedan
+        [-0.68, 0.68].forEach(ox => {
+          addB(0.36, 0.15, 0.06, hlMat, ox, by + 0.06, fz + 0.02);
+          addB(0.38, 0.15, 0.06, tlMat, ox, by + 0.06, rz - 0.02);
+        });
+      }
+
+      // Twin Nitro Exhaust Flames
       const nitroFlames = [];
       const flameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
       [-0.45, 0.45].forEach(fx => {
-        const f = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.95, 7), flameMat);
+        const f = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.05, 7), flameMat);
         f.rotation.x = -Math.PI / 2;
-        f.position.set(fx, spec.wheelR + 0.06, -spec.len / 2 - 0.46);
+        f.position.set(fx, spec.wheelR + 0.06, rz - 0.52);
         f.visible = false;
         g.add(f);
         nitroFlames.push(f);
       });
 
-      // 4 Spinning Wheels with Metallic Rims
+      // 4 Spinning Wheels with Alloy Rims + Brake Calipers
       const wheels = [];
       const wOffZ = spec.len * 0.31;
       [[-spec.wid / 2, wOffZ], [spec.wid / 2, wOffZ], [-spec.wid / 2, -wOffZ], [spec.wid / 2, -wOffZ]].forEach(([wx, wz]) => {
         const wp = new THREE.Group();
         wp.position.set(wx, spec.wheelR, wz);
-        const tire = new THREE.Mesh(new THREE.CylinderGeometry(spec.wheelR, spec.wheelR, 0.28, 12), wheelMat);
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(spec.wheelR, spec.wheelR, 0.28, 14), wheelMat);
         tire.rotation.z = Math.PI / 2; wp.add(tire);
-        const rim = new THREE.Mesh(new THREE.CylinderGeometry(spec.wheelR * 0.56, spec.wheelR * 0.56, 0.30, 8), rimMat);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(spec.wheelR * 0.62, spec.wheelR * 0.62, 0.30, 10), rimMat);
         rim.rotation.z = Math.PI / 2; wp.add(rim);
+        const cal = new THREE.Mesh(new THREE.BoxGeometry(0.31, spec.wheelR * 0.34, spec.wheelR * 0.26), calMat);
+        cal.position.set(0, spec.wheelR * 0.1, 0); wp.add(cal);
         g.add(wp);
         wheels.push(wp);
       });
+
+      // Ground contact shadow disc
+      addContactShadow(g, spec.wid * 0.72, spec.len * 0.60, 0.032);
 
       g.userData = { bodyMat, wheels, nitroFlames, spec, len: spec.len, wid: spec.wid };
       return g;
@@ -2374,8 +2729,8 @@
         speed: 0,
         steerAngle: 0,
         hp: maxHp, maxHp,
-        nitro: (ownedRec && ownedRec.nitro) || type === 'super' || type === 'hyper' ? 100 : 0,
-        hasNitro: !!((ownedRec && ownedRec.nitro) || type === 'super' || type === 'hyper'),
+        nitro: (ownedRec && ownedRec.nitro) || ['ferrari', 'lamborghini', 'pagani', 'bugatti', 'porsche'].includes(type) ? 100 : 0,
+        hasNitro: !!((ownedRec && ownedRec.nitro) || ['ferrari', 'lamborghini', 'pagani', 'bugatti', 'porsche'].includes(type)),
         engineLvl: ownedRec ? (ownedRec.engineLvl || 0) : 0,
         armorLvl: ownedRec ? (ownedRec.armorLvl || 0) : 0,
         handlingLvl: ownedRec ? (ownedRec.handlingLvl || 0) : 0,
@@ -2383,7 +2738,7 @@
         ownedRef: ownedRec,
         halfLen: mesh.userData.len / 2,
         halfWid: mesh.userData.wid / 2,
-        height: 1.45 + (type === 'van' ? 0.55 : (type === 'suv' ? 0.35 : 0))
+        height: type === 'mercedes_g' ? 1.85 : (type === 'rollsroyce' ? 1.55 : 1.32)
       };
       vehicles.push(car);
       return car;
@@ -2523,7 +2878,7 @@
         WORLD_GROUP.add(dm);
         fountainDrops.push({ mesh: dm, ang, phase: Math.random() });
       }
-      [[-41, -41], [-19, -41], [-41, -19], [-19, -19], [-36, -42], [-24, -42]].forEach(([tx, tz], i) => addTree(tx, tz, 0.9 + (i % 2) * 0.25));
+      [[-41, -41, 'oak'], [-19, -41, 'pine'], [-41, -19, 'pine'], [-19, -19, 'oak'], [-36, -42, 'oak'], [-24, -42, 'pine']].forEach(([tx, tz, kind], i) => addTree(tx, tz, 0.9 + (i % 2) * 0.25, kind));
       // Park Benches
       const benchMat = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.9 });
       [[-30, -23], [-30, -37]].forEach(([bx, bz]) => addSolidBox(bx, 0, bz, 3.2, 0.65, 0.8, benchMat, { kind: 'cover' }));
@@ -2549,7 +2904,7 @@
         new THREE.MeshBasicMaterial({ map: TEX.signTex('CITY BANK', '#1e293b', '#facc15') })
       );
       bankSign.position.set(-30, 13.4, 20.6); bankSign.rotation.y = Math.PI; WORLD_GROUP.add(bankSign);
-      addVehicle(-17, 17, Math.PI / 2, 0x1e293b, 'van');
+      addVehicle(-17, 17, Math.PI / 2, 0x111827, 'mercedes_g');
 
       // 4. METRO GAS STATION (SE Inner Block: x=30, z=30)
       const storeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.75 });
@@ -2628,21 +2983,39 @@
         addSolidBox(bx, 0, bz, 3.2, 1.05, 0.75, barrierMat, { kind: 'cover' });
       });
 
-      // 14 Drivable Street Cars across Boulevards & Outer Highways
-      addVehicle(-20, -4.5, Math.PI / 2, 0xdc2626, 'sedan');
-      addVehicle(18, 4.5, -Math.PI / 2, 0x2563eb, 'suv');
-      addVehicle(4.5, -19, 0, 0xf8fafc, 'sedan');
-      addVehicle(-4.5, 32, Math.PI, 0x16a34a, 'suv');
-      addVehicle(-52, 22, 0, 0xeab308, 'muscle');
-      addVehicle(52, -22, Math.PI, 0x475569, 'van');
-      addVehicle(-30, 4.5, Math.PI / 2, 0x0f172a, 'suv');
-      addVehicle(36, -4.5, -Math.PI / 2, 0xe11d48, 'super');
-      addVehicle(130, -34, 0, 0x06b6d4, 'super');
-      addVehicle(-130, 42, Math.PI, 0xf59e0b, 'muscle');
-      addVehicle(42, 130, Math.PI / 2, 0xeab308, 'hyper');
-      addVehicle(-48, -130, -Math.PI / 2, 0x7c3aed, 'sedan');
-      addVehicle(102, 4.5, -Math.PI / 2, 0x10b981, 'muscle');
-      addVehicle(-102, -4.5, Math.PI / 2, 0x2563eb, 'sedan');
+      // 16 Drivable Exotic & Luxury Street Cars across Boulevards & Outer Highways
+      addVehicle(-20, -4.5, Math.PI / 2, 0xdc2626, 'ferrari');
+      addVehicle(18, 4.5, -Math.PI / 2, 0x0284c7, 'bmw');
+      addVehicle(4.5, -19, 0, 0x1e1b4b, 'rollsroyce');
+      addVehicle(-4.5, 32, Math.PI, 0x111827, 'mercedes_g');
+      addVehicle(-52, 22, 0, 0x22c55e, 'lamborghini');
+      addVehicle(52, -22, Math.PI, 0xe2e8f0, 'pagani');
+      addVehicle(-30, 4.5, Math.PI / 2, 0xf8fafc, 'porsche');
+      addVehicle(36, -4.5, -Math.PI / 2, 0x1d4ed8, 'bugatti');
+      addVehicle(130, -34, 0, 0x10b981, 'mercedes_gt');
+      addVehicle(-130, 42, Math.PI, 0xeab308, 'lamborghini');
+      addVehicle(42, 130, Math.PI / 2, 0xdc2626, 'ferrari');
+      addVehicle(-48, -130, -Math.PI / 2, 0x0284c7, 'bmw');
+      addVehicle(102, 4.5, -Math.PI / 2, 0xf8fafc, 'porsche');
+      addVehicle(-102, -4.5, Math.PI / 2, 0xe2e8f0, 'pagani');
+      addVehicle(130, 58, 0, 0x1d4ed8, 'bugatti');
+      addVehicle(-16, 130, -Math.PI / 2, 0xdc2626, 'sedan');
+
+      // Traffic Lights at Center Main Avenue Intersection
+      const tlPoleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 });
+      [[8.2, 8.2], [-8.2, -8.2], [8.2, -8.2], [-8.2, 8.2]].forEach(([tx, tz], i) => {
+        addSolidBox(tx, 0, tz, 0.24, 5.2, 0.24, tlPoleMat, { collide: false });
+        addSolidBox(tx, 4.8, tz, 0.42, 1.1, 0.36, tlPoleMat, { collide: false });
+        const glow = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x22c55e : 0xef4444 }));
+        glow.position.set(tx, i % 2 === 0 ? 4.95 : 5.2, tz + (tz > 0 ? -0.2 : 0.2));
+        WORLD_GROUP.add(glow);
+      });
+
+      // Glowing Downtown & Auto Row Billboards
+      const bb1 = new THREE.Mesh(new THREE.PlaneGeometry(14, 4.2), new THREE.MeshBasicMaterial({ map: TEX.signTex('APEX MOTORS', '#0f172a', '#facc15', 512, 150) }));
+      bb1.position.set(22, 16, -18.8); WORLD_GROUP.add(bb1);
+      const bb2 = new THREE.Mesh(new THREE.PlaneGeometry(14, 4.2), new THREE.MeshBasicMaterial({ map: TEX.signTex('CITY OPS 2027', '#1e1b4b', '#38bdf8', 512, 150) }));
+      bb2.position.set(92, 11, -83); bb2.rotation.y = 0; WORLD_GROUP.add(bb2);
 
       // 3 Walk-Up 3D In-World Gun Shops
       SHOP_LOCATIONS.forEach(addGunShop);
@@ -2675,15 +3048,17 @@
         addSolidBox(hx, 0, hz, 16, 6.2, 14, new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }), { mapColor: '#94a3b8' });
         const roof = new THREE.Mesh(new THREE.ConeGeometry(12.2, 4.2, 4), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.85 }));
         roof.rotation.y = Math.PI / 4; roof.position.set(hx, 8.2, hz); WORLD_GROUP.add(roof);
-        addTree(hx + 12, hz - 7, 1.1);
-        addTree(hx + 12, hz + 7, 0.95);
+        addTree(hx + 12, hz - 7, 1.1, 'oak');
+        addTree(hx + 12, hz + 7, 0.95, 'pine');
       });
-      [[-158, -155], [-178, -155], [-152, -18], [-152, 56]].forEach(([tx, tz]) => addTree(tx, tz, 1.25));
+      [[-158, -155, 'pine'], [-178, -155, 'oak'], [-152, -18, 'pine'], [-152, 56, 'oak']].forEach(([tx, tz, k]) => addTree(tx, tz, 1.25, k));
+      // Tropical Palm Trees along South Harbor Boulevard & Mansion Pool
+      [[-32, 152], [-18, 152], [18, 152], [32, 152], [154, 108], [166, 108]].forEach(([px, pz]) => addTree(px, pz, 1.05, 'palm'));
 
-      // SOUTH HARBOR & WATERFRONT PIER (z = 166..210)
+      // SOUTH HARBOR & WATERFRONT PIER (z = 166..210) with animated ripples
       harborWater = new THREE.Mesh(
         new THREE.PlaneGeometry(WORLD_HALF * 2, 52),
-        new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.65, roughness: 0.16, emissive: 0x0369a1, emissiveIntensity: 0.12 })
+        new THREE.MeshStandardMaterial({ map: TEX.waterTex, color: 0x38bdf8, metalness: 0.72, roughness: 0.14, emissive: 0x0369a1, emissiveIntensity: 0.14 })
       );
       harborWater.rotation.x = -Math.PI / 2;
       harborWater.position.set(0, 0.08, 184);
@@ -3121,6 +3496,7 @@
       onGround: true,
       bobPhase: 0,
       recoilKick: 0,
+      recoilPitch: 0,
       swayX: 0, swayY: 0,
       dead: false
     };
@@ -3199,35 +3575,99 @@
     function createEnemyMesh(arch) {
       const g = new THREE.Group();
       const s = arch === 'boss' ? 1.48 : (arch === 'enforcer' ? 1.12 : 1.0);
-      const torsoCol = arch === 'boss' ? 0x7f1d1d : (arch === 'enforcer' ? 0x1e3a8a : (arch === 'marksman' ? 0x365314 : 0x374151));
-      const skinCol = 0xdcb89b;
-      const helmetCol = arch === 'boss' ? 0xf59e0b : (arch === 'enforcer' ? 0x0f172a : 0x1f2937);
+      const isPolice = (arch === 'guard');
+      const isBoss = (arch === 'boss');
+      const isSwat = (arch === 'enforcer');
+      const torsoCol = isBoss ? 0x1e1b4b : (isSwat ? 0x0f172a : (arch === 'marksman' ? 0x365314 : 0x1e3a5f));
+      const skinCol = isBoss ? 0xd9a77e : (isSwat ? 0xc6946b : 0xe5b892);
+      const skinMat = new THREE.MeshStandardMaterial({ color: skinCol, roughness: 0.72 });
 
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
-      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24 * s, 0.78 * s, 0.24 * s), legMat);
-      lLeg.position.set(-0.15 * s, 0.39 * s, 0); lLeg.castShadow = true; g.add(lLeg);
-      const rLeg = lLeg.clone(); rLeg.position.x = 0.15 * s; g.add(rLeg);
+      // Pants + tactical boots
+      const legMat = new THREE.MeshStandardMaterial({ color: isPolice ? 0x0f172a : 0x1e293b, roughness: 0.9 });
+      const bootMat = new THREE.MeshStandardMaterial({ color: 0x090b0f, roughness: 0.65 });
+      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22 * s, 0.72 * s, 0.22 * s), legMat);
+      lLeg.position.set(-0.14 * s, 0.42 * s, 0); lLeg.castShadow = true;
+      const lBoot = new THREE.Mesh(new THREE.BoxGeometry(0.23 * s, 0.14 * s, 0.28 * s), bootMat);
+      lBoot.position.set(0, -0.34 * s, 0.04 * s); lLeg.add(lBoot);
+      g.add(lLeg);
+      const rLeg = lLeg.clone(); rLeg.position.x = 0.14 * s; g.add(rLeg);
 
-      const bodyMat = new THREE.MeshStandardMaterial({ color: torsoCol, roughness: 0.7 });
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58 * s, 0.72 * s, 0.32 * s), bodyMat);
+      // Uniform Torso + Utility Belt + Gold Police Badge / SWAT Vest
+      const bodyMat = new THREE.MeshStandardMaterial({ color: torsoCol, roughness: 0.72 });
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56 * s, 0.70 * s, 0.32 * s), bodyMat);
       torso.position.y = 1.12 * s; torso.castShadow = true; g.add(torso);
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(0.58 * s, 0.09 * s, 0.34 * s), new THREE.MeshStandardMaterial({ color: 0x0b0f17 }));
+      belt.position.y = 0.80 * s; g.add(belt);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.11 * s, 0.08 * s, 0.36 * s), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85 }));
+      buckle.position.y = 0.80 * s; g.add(buckle);
 
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.32 * s, 0.32 * s, 0.32 * s), new THREE.MeshStandardMaterial({ color: skinCol }));
-      head.position.y = 1.66 * s; head.castShadow = true; g.add(head);
+      if (isPolice || isBoss) {
+        // White shirt collar + Shiny gold police badge on chest
+        const collar = new THREE.Mesh(new THREE.BoxGeometry(0.26 * s, 0.08 * s, 0.33 * s), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        collar.position.y = 1.44 * s; g.add(collar);
+        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.10 * s, 0.11 * s, 0.04 * s), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.2, emissive: 0x78350f, emissiveIntensity: 0.3 }));
+        badge.position.set(0.15 * s, 1.28 * s, 0.17 * s); g.add(badge);
+        if (isBoss) {
+          // Gold shoulder epaulets
+          [-0.31, 0.31].forEach(ox => {
+            const ep = new THREE.Mesh(new THREE.BoxGeometry(0.14 * s, 0.06 * s, 0.22 * s), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85 }));
+            ep.position.set(ox * s, 1.46 * s, 0); g.add(ep);
+          });
+        }
+      } else if (isSwat) {
+        const vest = new THREE.Mesh(new THREE.BoxGeometry(0.60 * s, 0.46 * s, 0.36 * s), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 }));
+        vest.position.y = 1.18 * s; g.add(vest);
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.32 * s, 0.14 * s, 0.04 * s), new THREE.MeshBasicMaterial({ map: TEX.signTex('SWAT', '#0f172a', '#e2e8f0', 256, 80) }));
+        plate.position.set(0, 1.26 * s, 0.19 * s); g.add(plate);
+      }
 
-      const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.36 * s, 0.19 * s, 0.36 * s), new THREE.MeshStandardMaterial({ color: helmetCol, metalness: 0.4, roughness: 0.4 }));
-      helmet.position.y = 1.77 * s; g.add(helmet);
+      // Neck & Head with clearly visible painted face on +Z!
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * s, 0.11 * s, 0.12 * s, 8), skinMat);
+      neck.position.y = 1.49 * s; g.add(neck);
+      const faceTex = makeFaceTex({
+        skin: '#' + skinCol.toString(16).padStart(6, '0'),
+        stern: true,
+        shades: isBoss || arch === 'marksman',
+        mustache: isBoss || (isPolice && Math.random() > 0.45),
+        eyeCol: isSwat ? '#0f172a' : '#1e3a8a'
+      });
+      const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.68 });
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.33 * s, 0.33 * s, 0.33 * s), [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat]);
+      head.position.y = 1.69 * s; head.castShadow = true; g.add(head);
+      // 3D ears
+      [-0.17, 0.17].forEach(ex => {
+        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.04 * s, 0.09 * s, 0.06 * s), skinMat);
+        ear.position.set(ex * s, 1.69 * s, 0); g.add(ear);
+      });
 
+      // Headgear positioned ABOVE the brow so the face is 100% visible!
+      if (isPolice || isBoss) {
+        const capCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.20 * s, 0.18 * s, 0.13 * s, 12), new THREE.MeshStandardMaterial({ color: isBoss ? 0x0f172a : 0x1e3a5f }));
+        capCrown.position.y = 1.91 * s; g.add(capCrown);
+        const capBand = new THREE.Mesh(new THREE.CylinderGeometry(0.185 * s, 0.185 * s, 0.04 * s, 12), new THREE.MeshStandardMaterial({ color: isBoss ? 0xfacc15 : 0x0f172a }));
+        capBand.position.y = 1.86 * s; g.add(capBand);
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.26 * s, 0.03 * s, 0.16 * s), new THREE.MeshStandardMaterial({ color: 0x090b0f, roughness: 0.3 }));
+        visor.position.set(0, 1.855 * s, 0.19 * s); visor.rotation.x = 0.15; g.add(visor);
+        const emblem = new THREE.Mesh(new THREE.BoxGeometry(0.07 * s, 0.07 * s, 0.03 * s), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9 }));
+        emblem.position.set(0, 1.92 * s, 0.18 * s); g.add(emblem);
+      } else {
+        const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.37 * s, 0.13 * s, 0.37 * s), new THREE.MeshStandardMaterial({ color: isSwat ? 0x0f172a : 0x365314, metalness: 0.35, roughness: 0.45 }));
+        helmet.position.y = 1.89 * s; g.add(helmet);
+      }
+
+      // Arms + skin hands + detailed weapon
       const armMat = new THREE.MeshStandardMaterial({ color: torsoCol, roughness: 0.75 });
-      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.18 * s, 0.62 * s, 0.18 * s), armMat);
-      lArm.position.set(-0.38 * s, 1.18 * s, 0.12 * s); lArm.rotation.x = -0.7; g.add(lArm);
-      const rArm = lArm.clone(); rArm.position.x = 0.38 * s; g.add(rArm);
+      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.16 * s, 0.56 * s, 0.16 * s), armMat);
+      lArm.position.set(-0.36 * s, 1.18 * s, 0.12 * s); lArm.rotation.x = -0.68; g.add(lArm);
+      const rArm = lArm.clone(); rArm.position.x = 0.36 * s; g.add(rArm);
+      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.08 * s, 0.10 * s, 0.70 * s), new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.75, roughness: 0.3 }));
+      gun.position.set(0.24 * s, 1.18 * s, 0.46 * s); g.add(gun);
 
-      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.08 * s, 0.1 * s, 0.68 * s), new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.7 }));
-      gun.position.set(0.24 * s, 1.18 * s, 0.44 * s); g.add(gun);
+      // Ground contact shadow & disable frustum culling so enemies never vanish near edges
+      addContactShadow(g, 0.62 * s, 0.62 * s, 0.04);
+      g.traverse(o => { o.frustumCulled = false; });
 
-      // Separate hitbox markers
-      g.userData = { lLeg, rLeg, scale: s, hitboxes: [torso, head, helmet, lLeg, rLeg] };
+      g.userData = { lLeg, rLeg, scale: s, hitboxes: [torso, head, lLeg, rLeg] };
       return g;
     }
 
@@ -3239,7 +3679,7 @@
         boss:     { hp: 680, spd: 3.2, dmg: 15, rof: 0.75, range: 64, cash: 350 }
       }[arch];
 
-      const safe = findSafeSpawn(x, z, 0.72);
+      const safe = findSafeSpawn(x, z, 0.85);
       const mesh = createEnemyMesh(arch);
       mesh.position.set(safe.x, 0, safe.z);
       scene.add(mesh);
@@ -3323,28 +3763,53 @@
       if (m.id === 'm1') {
         [[-22, -20], [-28, -22], [-36, -18], [-18, -32], [-38, -30], [-30, -44]].forEach(([x, z], i) => spawnEnemy(x, z, i === 5 ? 'enforcer' : 'guard'));
       } else if (m.id === 'm2') {
-        // Gold Briefcase objective at City Bank portico
         const bc = new THREE.Mesh(
           new THREE.BoxGeometry(0.95, 0.65, 0.28),
           new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.65, metalness: 0.6 })
         );
-        bc.position.set(-30, 1.05, 20.5);
-        scene.add(bc);
-        missionObject = bc;
+        bc.position.set(-30, 1.05, 20.5); scene.add(bc); missionObject = bc;
         [[-22, 18], [-38, 18], [-34, 15], [-26, 15], [-19, 25], [-42, 24], [-30, 11]].forEach(([x, z], i) => spawnEnemy(x, z, i % 3 === 0 ? 'enforcer' : 'guard'));
       } else if (m.id === 'm3') {
-        // 3 Sabotage Crates at Industrial Depot (FIXED: enemy #4 moved out of warehouse wall!)
         [[-79, -20], [-79, -32], [-70, -28]].forEach(([x, z]) => addExplodableProp(x, z, 'crate'));
         [[-68, -14], [-78, -14], [-68, -36], [-78, -45], [-64, -26], [-74, -48]].forEach(([x, z], i) => spawnEnemy(x, z, i < 2 ? 'enforcer' : 'guard'));
       } else if (m.id === 'm4') {
-        [[20, 14], [32, 13], [40, 16], [16, 28], [26, 33], [42, 28], [36, 48], [22, 46]].forEach(([x, z], i) => spawnEnemy(x, z, i % 2 === 0 ? 'marksman' : 'enforcer'));
+        [[20, 14], [32, 13], [40, 16], [16, 28], [26, 30], [42, 28], [36, 47], [22, 46]].forEach(([x, z], i) => spawnEnemy(x, z, i % 2 === 0 ? 'marksman' : 'enforcer'));
       } else if (m.id === 'm5') {
         missionBeacon.position.set(86, 0, 30);
         [[74, 24], [74, 36], [84, 20], [92, 40]].forEach(([x, z], i) => spawnEnemy(x, z, i < 2 ? 'enforcer' : 'guard'));
       } else if (m.id === 'm6') {
         spawnEnemy(24, -14, 'boss');
-        [[18, -10], [30, -10], [20, -4], [34, -16]].forEach(([x, z], i) => spawnEnemy(x, z, i % 2 === 0 ? 'enforcer' : 'marksman'));
+        [[22, -10], [30, -10], [20, -4], [30, -16]].forEach(([x, z], i) => spawnEnemy(x, z, i % 2 === 0 ? 'enforcer' : 'marksman'));
         document.getElementById('bossBarWrap').style.display = 'block';
+        missionState.bossSpawned = true;
+      } else if (m.id === 'm7') {
+        // Auto Row Ambush (corrupt police squad)
+        [[76, -54], [84, -50], [92, -52], [100, -54], [106, -58], [82, -46], [96, -46], [108, -48]].forEach(([x, z], i) => spawnEnemy(x, z, i % 3 === 0 ? 'enforcer' : 'guard'));
+      } else if (m.id === 'm8') {
+        // Harbor Contraband Raid (3 crates + 7 guards)
+        [[-10, 146], [10, 146], [0, 152]].forEach(([x, z]) => addExplodableProp(x, z, 'crate'));
+        [[-18, 144], [18, 144], [-8, 140], [8, 140], [-24, 150], [24, 150], [0, 142]].forEach(([x, z], i) => spawnEnemy(x, z, i < 2 ? 'enforcer' : 'guard'));
+      } else if (m.id === 'm9') {
+        // Suburban Villa Siege (intel laptop + 8 SWAT)
+        const lap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 0.55, 0.7),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.75 })
+        );
+        lap.position.set(-150, 1.0, -76); scene.add(lap); missionObject = lap;
+        [[-146, -64], [-156, -64], [-146, -72], [-154, -84], [-142, -80], [-160, -74], [-148, -56], [-158, -56]].forEach(([x, z], i) => spawnEnemy(x, z, i % 2 === 0 ? 'enforcer' : 'guard'));
+      } else if (m.id === 'm10') {
+        // Apex Highway Takedown (9 marksmen & SWAT)
+        [[-78, 66], [-86, 68], [-94, 66], [-104, 68], [-112, 72], [-84, 74], [-102, 74], [-90, 62], [-110, 64]].forEach(([x, z], i) => spawnEnemy(x, z, i % 2 === 0 ? 'marksman' : 'enforcer'));
+      } else if (m.id === 'm11') {
+        // Skyline Mansion Defense (hold courtyard 20s)
+        missionBeacon.position.set(150, 0, 74);
+        [[144, 66], [156, 66], [142, 78], [158, 78]].forEach(([x, z], i) => spawnEnemy(x, z, i < 2 ? 'enforcer' : 'guard'));
+      } else if (m.id === 'm12') {
+        // Police Chief Final Raid (Boss + 6 SWAT)
+        spawnEnemy(0, -122, 'boss');
+        [[-10, -118], [10, -118], [-18, -124], [18, -124], [-8, -110], [8, -110]].forEach(([x, z], i) => spawnEnemy(x, z, i % 2 === 0 ? 'enforcer' : 'marksman'));
+        document.getElementById('bossBarWrap').style.display = 'block';
+        document.getElementById('bossBarTitle').textContent = 'ARMORED POLICE CHIEF';
         missionState.bossSpawned = true;
       }
 
@@ -3368,8 +3833,9 @@
           if (!player.dead) startMission(activeMissionIdx + 1);
         }, 2800);
       } else {
-        setTimeout(() => showBanner('ALL 6 MISSIONS CLEARED! FREE ROAM & REPLAY'), 2600);
+        setTimeout(() => showBanner('ALL 12 MISSIONS CLEARED! FREE ROAM & REPLAY'), 2600);
       }
+      saveFullProgress();
     }
 
     // =========================================================================
@@ -3618,20 +4084,48 @@
       const g = new THREE.Group();
       const shirt = NPC_SHIRTS[Math.floor(Math.random() * NPC_SHIRTS.length)];
       const pants = NPC_PANTS[Math.floor(Math.random() * NPC_PANTS.length)];
-      const skin = [0xe8c4a0, 0xd4a373, 0xb07d52, 0xf1d3b3][Math.floor(Math.random() * 4)];
+      const skinHex = ['#f1d3b3', '#e8c4a0', '#d4a373', '#b07d52'][Math.floor(Math.random() * 4)];
+      const hairHex = ['#1e1610', '#4a2e19', '#6b4226', '#d4a34a', '#2d3748'][Math.floor(Math.random() * 5)];
+      const skinMat = new THREE.MeshStandardMaterial({ color: skinHex, roughness: 0.72 });
       const legMat = new THREE.MeshStandardMaterial({ color: pants, roughness: 0.9 });
-      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.72, 0.20), legMat);
-      lLeg.position.set(-0.12, 0.36, 0); lLeg.castShadow = true; g.add(lLeg);
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.68, 0.19), legMat);
+      lLeg.position.set(-0.12, 0.39, 0); lLeg.castShadow = true;
+      const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.11, 0.26), shoeMat);
+      lShoe.position.set(0, -0.33, 0.03); lLeg.add(lShoe);
+      g.add(lLeg);
       const rLeg = lLeg.clone(); rLeg.position.x = 0.12; g.add(rLeg);
+
+      // Layered jacket + inner white tee stripe
       const torsoMat = new THREE.MeshStandardMaterial({ color: shirt, roughness: 0.75 });
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.64, 0.28), torsoMat);
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.26), torsoMat);
       torso.position.y = 1.04; torso.castShadow = true; g.add(torso);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), new THREE.MeshStandardMaterial({ color: skin }));
-      head.position.y = 1.52; head.castShadow = true; g.add(head);
+      const tee = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.44, 0.28), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+      tee.position.y = 1.12; g.add(tee);
+      if (Math.random() > 0.55) {
+        const pack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.16), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        pack.position.set(0, 1.08, -0.18); g.add(pack);
+      }
+
+      // Neck & Head with smiling human face + hair style
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.10, 8), skinMat);
+      neck.position.y = 1.38; g.add(neck);
+      const faceMat = new THREE.MeshStandardMaterial({
+        map: makeFaceTex({ skin: skinHex, hair: hairHex, smile: true, stern: false, eyeCol: ['#1e3a8a', '#3f6212', '#451a03'][Math.floor(Math.random() * 3)] }),
+        roughness: 0.68
+      });
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.29, 0.28), [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat]);
+      head.position.y = 1.56; head.castShadow = true; g.add(head);
+      const hair = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.12, 0.30), new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.85 }));
+      hair.position.set(0, 1.72, -0.01); g.add(hair);
+
       const armMat = new THREE.MeshStandardMaterial({ color: shirt, roughness: 0.8 });
-      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.14), armMat);
-      lArm.position.set(-0.32, 1.05, 0); g.add(lArm);
-      const rArm = lArm.clone(); rArm.position.x = 0.32; g.add(rArm);
+      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.52, 0.13), armMat);
+      lArm.position.set(-0.31, 1.05, 0); g.add(lArm);
+      const rArm = lArm.clone(); rArm.position.x = 0.31; g.add(rArm);
+
+      addContactShadow(g, 0.52, 0.52, 0.04);
+      g.traverse(o => { o.frustumCulled = false; });
       g.userData = { lLeg, rLeg, lArm, rArm };
       return g;
     }
@@ -3797,7 +4291,12 @@
       player.fireCooldown = w.rof;
       const recoilMult = Math.max(0.35, 1 - (saveData.upgRecoil || 0) * 0.2) * (player.crouching ? 0.72 : 1.0);
       player.recoilKick = Math.min(0.14, player.recoilKick + w.recoil * 1.4 * recoilMult);
-      player.pitch = Math.min(1.42, player.pitch + w.recoil * recoilMult * (player.ads ? 0.42 : 0.70));
+      // Spring-damped recoil ONLY (fixes mobile upward skyward drift permanently!)
+      if (touchActive) {
+        player.recoilPitch = Math.min(0.045, player.recoilPitch + w.recoil * recoilMult * 0.28);
+      } else {
+        player.recoilPitch = Math.min(0.095, player.recoilPitch + w.recoil * recoilMult * (player.ads ? 0.35 : 0.55));
+      }
 
       // Eject spinning 3D brass/red shell casing
       spawnShellCasing(w.shell || 'brass');
@@ -4135,14 +4634,14 @@
 
     function triggerInteract() {
       const m = MISSIONS[activeMissionIdx];
-      if (!player.inCar && m && m.id === 'm2' && !missionState.intelTaken && missionObject) {
+      if (!player.inCar && m && m.type === 'intel_kill' && !missionState.intelTaken && missionObject) {
         const d = Math.hypot(player.x - missionObject.position.x, player.z - missionObject.position.z);
-        if (d < 5.5) {
+        if (d < 5.8) {
           missionState.intelTaken = true;
           scene.remove(missionObject);
           missionObject = null;
           SFX.pickup();
-          showBanner('BRIEFCASE SECURED! CLEAR REMAINING GUARDS');
+          showBanner('INTEL SECURED! CLEAR REMAINING OFFICERS');
           checkMissionProgress();
           return;
         }
@@ -4344,10 +4843,20 @@
       for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null;
     });
 
+    // Isolate touch buttons from camera look zone so holding FIRE never drags aim
+    document.querySelectorAll('.touch-actions, .touch-left-pills').forEach(el => {
+      el.addEventListener('touchstart', e => e.stopPropagation(), { passive: false });
+      el.addEventListener('touchmove', e => e.stopPropagation(), { passive: false });
+      el.addEventListener('touchend', e => e.stopPropagation(), { passive: false });
+    });
+
     const tFireBtn = document.getElementById('tBtnFire');
-    tFireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); SFX.unlock(); firingHeld = true; fireWeapon(); }, { passive: false });
-    tFireBtn.addEventListener('touchend', (e) => { e.preventDefault(); firingHeld = false; }, { passive: false });
-    tFireBtn.addEventListener('touchcancel', () => { firingHeld = false; });
+    tFireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); SFX.unlock(); firingHeld = true; fireWeapon(); }, { passive: false });
+    tFireBtn.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); firingHeld = false; }, { passive: false });
+    tFireBtn.addEventListener('touchcancel', (e) => { e.stopPropagation(); firingHeld = false; });
+    tFireBtn.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); SFX.unlock(); firingHeld = true; fireWeapon(); });
+    tFireBtn.addEventListener('mouseup', (e) => { e.stopPropagation(); firingHeld = false; });
+    tFireBtn.addEventListener('mouseleave', () => { firingHeld = false; });
 
     // =========================================================================
     // 11. UI, MODALS & PUBLIC ACTIONS
@@ -4452,19 +4961,20 @@
         objText = `Hostiles remaining: ${alive} / ${m.targetCount}`;
         pct = (done / m.targetCount) * 100;
       } else if (m.type === 'intel_kill') {
+        const objLabel = m.id === 'm9' ? 'intel laptop' : 'gold briefcase';
         objText = missionState.intelTaken
-          ? `Briefcase secured! Clear guards: ${alive}`
-          : `Grab gold briefcase at City Bank (${dist}m)`;
+          ? `Intel secured! Clear officers: ${alive}`
+          : `Grab ${objLabel} (${dist}m)`;
         pct = (missionState.intelTaken ? 50 : 0) + ((m.targetCount - alive) / m.targetCount) * 50;
       } else if (m.type === 'crates_kill') {
         objText = `Destroy crates: ${missionState.cratesDestroyed}/3 • Guards left: ${alive}`;
-        pct = (missionState.cratesDestroyed / 3) * 55 + Math.max(0, 6 - alive) / 6 * 45;
+        pct = (missionState.cratesDestroyed / 3) * 55 + Math.max(0, m.targetCount - alive) / m.targetCount * 45;
       } else if (m.type === 'hold') {
-        objText = `Hold Helipad zone: ${Math.floor(missionState.holdTimer)}s / 15s`;
-        pct = (missionState.holdTimer / 15) * 100;
+        objText = `Hold zone: ${Math.floor(missionState.holdTimer)}s / ${m.targetCount}s`;
+        pct = (missionState.holdTimer / m.targetCount) * 100;
       } else if (m.type === 'boss') {
         const boss = enemies.find(e => e.alive && e.arch === 'boss');
-        objText = boss ? 'Eliminate the Syndicate Commander!' : 'Victory!';
+        objText = boss ? (m.id === 'm12' ? 'Defeat the Armored Police Chief!' : 'Eliminate the Syndicate Commander!') : 'Victory!';
         pct = boss ? ((boss.maxHp - boss.hp) / boss.maxHp) * 100 : 100;
         if (boss) document.getElementById('bossBarFill').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
       }
@@ -4923,11 +5433,21 @@
       paused = true;
       firingHeld = false;
       setAds(false);
+      saveFullProgress();
       if (document.pointerLockElement) document.exitPointerLock();
       document.getElementById('overlayTitle').textContent = 'PAUSED';
-      document.getElementById('overlaySub').textContent = `District: ${getDistrictName(player.x, player.z)} • Cash: $${saveData.cash} • Kills: ${saveData.kills} • Headshots: ${saveData.headshots}`;
+      document.getElementById('overlaySub').textContent = `Saved locally • ${getDistrictName(player.x, player.z)} • Mission ${activeMissionIdx + 1}/${MISSIONS.length} • Cash: $${saveData.cash} • Cars: ${saveData.ownedCars.length} • Homes: ${saveData.ownedHomes.length}`;
       document.getElementById('deployBtn').innerHTML = '<i class="fas fa-play"></i> RESUME';
       document.getElementById('gameOverlay').style.display = 'flex';
+    };
+
+    window.resetSavedProgress = function() {
+      if (!confirm('Reset all local City Ops 3D save data (cash, cars, homes, missions)?')) return;
+      try {
+        localStorage.removeItem(SAVE_KEY);
+        LEGACY_SAVE_KEYS.forEach(k => localStorage.removeItem(k));
+      } catch (_) {}
+      location.reload();
     };
 
     window.cycleTimeOfDay = function() {
@@ -5315,15 +5835,19 @@
     }
 
     // =========================================================================
-    // 13. MAIN SIMULATION & RENDER LOOP
+    // 13. MAIN SIMULATION & RENDER LOOP (with Smooth Frame Pacing)
     // =========================================================================
     let lastTime = performance.now();
+    let smoothDt = 0.016;
     let hudTick = 0;
+    let autoSaveTick = 0;
 
     function animate(now) {
       requestAnimationFrame(animate);
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const rawDt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
+      smoothDt = Math.max(0.004, Math.min(0.042, smoothDt * 0.72 + rawDt * 0.28));
+      const dt = smoothDt;
 
       if (!paused && !player.dead) {
         // Passive Showroom Business Income tick
@@ -5614,7 +6138,9 @@
         player.roll += (targetRoll - player.roll) * Math.min(1, dt * 10);
 
         camera.position.set(player.x, player.y + player.eyeHeight + bobY + player.landDip, player.z);
-        camera.rotation.set(player.pitch, player.yaw, player.roll);
+        player.recoilPitch *= Math.exp(-14 * dt);
+        const effPitch = Math.max(-1.42, Math.min(1.42, player.pitch + player.recoilPitch));
+        camera.rotation.set(effPitch, player.yaw, player.roll);
 
         // Gun Rig Position (ADS center vs hip-fire right)
         player.recoilKick *= Math.pow(0.001, dt);
@@ -5637,8 +6163,8 @@
         if (missionObject && MISSIONS[activeMissionIdx].id === 'm2' && !missionState.intelTaken) {
           missionObject.rotation.y += dt * 1.8;
         }
-        const nearBriefcase = !player.inCar && missionObject && MISSIONS[activeMissionIdx].id === 'm2' && !missionState.intelTaken &&
-          Math.hypot(player.x - missionObject.position.x, player.z - missionObject.position.z) < 5.5;
+        const nearBriefcase = !player.inCar && missionObject && MISSIONS[activeMissionIdx].type === 'intel_kill' && !missionState.intelTaken &&
+          Math.hypot(player.x - missionObject.position.x, player.z - missionObject.position.z) < 5.8;
         const nearShowroom = !nearBriefcase ? getNearbyShowroom() : null;
         const nearHome = (!nearBriefcase && !nearShowroom && !player.inCar) ? getNearbyHome() : null;
         const nearShop = (!nearBriefcase && !nearShowroom && !nearHome && !player.inCar) ? getNearbyShop() : null;
@@ -5648,7 +6174,9 @@
 
         if (nearBriefcase) {
           ip.className = 'interact-prompt';
-          ip.innerHTML = '<i class="fas fa-hand"></i> [E] Secure Bank Briefcase';
+          ip.innerHTML = MISSIONS[activeMissionIdx].id === 'm9'
+            ? '<i class="fas fa-laptop"></i> [E] Secure Intel Laptop'
+            : '<i class="fas fa-hand"></i> [E] Secure Bank Briefcase';
           ip.style.display = 'block';
         } else if (nearShowroom) {
           ip.className = 'interact-prompt showroom-prompt';
@@ -5675,16 +6203,18 @@
           ip.style.display = 'none';
         }
 
-        // Mission 5 Helipad Holdout
-        if (MISSIONS[activeMissionIdx].id === 'm5' && !missionState.completed) {
-          const d = Math.hypot(player.x - 86, player.z - 30);
-          if (d < 8.5) {
+        // Dynamic Holdout Missions (M5 Helipad & M11 Skyline Mansion)
+        const curM = MISSIONS[activeMissionIdx];
+        if (curM && curM.type === 'hold' && !missionState.completed) {
+          const hx = curM.landmark.x, hz = curM.landmark.z;
+          const d = Math.hypot(player.x - hx, player.z - hz);
+          if (d < 9.5) {
             missionState.holdTimer += dt;
             if (Math.random() < dt * 0.35 && enemies.filter(e => e.alive).length < 6) {
               const ang = Math.random() * Math.PI * 2;
-              spawnEnemy(86 + Math.cos(ang) * 18, 30 + Math.sin(ang) * 18, Math.random() > 0.5 ? 'enforcer' : 'guard');
+              spawnEnemy(hx + Math.cos(ang) * 18, hz + Math.sin(ang) * 18, Math.random() > 0.5 ? 'enforcer' : 'guard');
             }
-            if (missionState.holdTimer >= 15) completeMission();
+            if (missionState.holdTimer >= curM.targetCount) completeMission();
           }
         }
 
@@ -5709,6 +6239,11 @@
             continue;
           }
           if (!e.alive) continue;
+          // Anti-stuck eject check: police/enemies can NEVER stay trapped inside a solid wall!
+          if (pointHitsCollider(e.x, 1.0, e.z, 0.50)) {
+            const safeE = findSafeSpawn(e.x, e.z, 0.9);
+            e.x = safeE.x; e.z = safeE.z;
+          }
           const dx = player.x - e.x, dz = player.z - e.z;
           const dist = Math.hypot(dx, dz);
           const canSee = dist < e.range && hasLineOfSight(e.x, 1.5 * e.scale, e.z, player.x, player.y + 1.5, player.z);
@@ -5901,9 +6436,13 @@
         tt.rotation.y += dt * 0.55;
       }
 
-      // Subtle Harbor Water shimmer
+      // Animated Harbor Water ripple scrolling + shimmer
       if (harborWater) {
         harborWater.position.y = 0.08 + Math.sin(now * 0.0018) * 0.05;
+        if (TEX.waterTex) {
+          TEX.waterTex.offset.x = (TEX.waterTex.offset.x + dt * 0.04) % 1;
+          TEX.waterTex.offset.y = (TEX.waterTex.offset.y + dt * 0.022) % 1;
+        }
       }
 
       // Animated Central Park Fountain Droplets
@@ -5924,13 +6463,16 @@
         missionBeacon.rotation.y += dt * 1.4;
       }
 
-      // Project 2D Enemy HP bars (only damaged enemies in front of camera)
+      // Project 2D Enemy HP bars (damaged enemies OR final <= 2 alive enemies within 85m so none hide!)
       const fw = viewportFrame.clientWidth || 960;
       const fh = viewportFrame.clientHeight || 540;
+      const aliveTotal = enemies.filter(x => x.alive).length;
       for (const e of enemies) {
         if (!e.alive) continue;
-        if (e.hp >= e.maxHp || paused) { e.hpEl.style.display = 'none'; continue; }
-        const p = new THREE.Vector3(e.x, 2.15 * e.scale, e.z).project(camera);
+        const distP = Math.hypot(e.x - player.x, e.z - player.z);
+        const showLast = (aliveTotal <= 2 && distP < 85);
+        if ((e.hp >= e.maxHp && !showLast) || paused) { e.hpEl.style.display = 'none'; continue; }
+        const p = new THREE.Vector3(e.x, 2.22 * e.scale, e.z).project(camera);
         if (p.z > 1 || p.z < -1) { e.hpEl.style.display = 'none'; continue; }
         e.hpEl.style.display = 'block';
         e.hpEl.style.left = ((p.x * 0.5 + 0.5) * fw) + 'px';
@@ -5938,7 +6480,7 @@
         e.hpFill.style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
       }
 
-      // Throttled HUD & Minimap update (~15 fps)
+      // Throttled HUD & Minimap update (~15 fps) + Auto-Save every 10s
       hudTick += dt;
       if (hudTick >= 0.065) {
         hudTick = 0;
@@ -5946,16 +6488,55 @@
         updateMissionHUD();
         updateHud();
       }
+      if (!paused && !player.dead) {
+        autoSaveTick += dt;
+        if (autoSaveTick >= 10) {
+          autoSaveTick = 0;
+          saveFullProgress();
+        }
+      }
 
       renderer.render(scene, camera);
     }
 
-    // Boot
-    equipWeapon(saveData.loadout[1] || saveData.loadout[0] || 'rifle');
+    // Auto-save hooks for seamless browser close/reload resume
+    window.addEventListener('beforeunload', () => saveFullProgress());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveFullProgress(); });
+
+    // Boot & Restore Last Played Local Session
+    const ses = saveData.session;
+    if (ses && ses.hasSavedState) {
+      if (typeof ses.qualityIdx === 'number' && QUALITY_MODES[ses.qualityIdx]) {
+        qualityIdx = ses.qualityIdx;
+        renderer.shadowMap.enabled = QUALITY_MODES[qualityIdx].shadows;
+        sunLight.shadow.mapSize.set(QUALITY_MODES[qualityIdx].shadowSize, QUALITY_MODES[qualityIdx].shadowSize);
+        document.getElementById('btnQuality').innerHTML = `<i class="fas fa-gauge-high"></i> ${QUALITY_MODES[qualityIdx].label}`;
+        resizeRenderer();
+      }
+      if (typeof ses.timeIdx === 'number' && TIME_MODES[ses.timeIdx]) timeIdx = ses.timeIdx;
+      const safeP = findSafeSpawn(ses.x || 0, ses.z || 14, 0.7);
+      player.x = safeP.x; player.z = safeP.z; player.y = 0;
+      player.yaw = typeof ses.yaw === 'number' ? ses.yaw : 0;
+      player.pitch = typeof ses.pitch === 'number' ? Math.max(-1.42, Math.min(1.42, ses.pitch)) : 0;
+      player.hp = typeof ses.hp === 'number' ? Math.max(25, Math.min(player.maxHp, ses.hp)) : player.maxHp;
+      player.armor = typeof ses.armor === 'number' ? Math.max(0, Math.min(player.maxArmor, ses.armor)) : 50;
+      if (ses.mag && typeof ses.mag === 'object') Object.assign(player.mag, ses.mag);
+      if (ses.reserve && typeof ses.reserve === 'object') Object.assign(player.reserve, ses.reserve);
+      equipWeapon(saveData.unlockedWeapons.includes(ses.weaponId) ? ses.weaponId : (saveData.loadout[1] || saveData.loadout[0] || 'rifle'));
+      startMission(typeof ses.activeMissionIdx === 'number' ? ses.activeMissionIdx : 0);
+      applyTimeOfDay(TIME_MODES[timeIdx]);
+      document.getElementById('deployBtn').innerHTML = '<i class="fas fa-play"></i> CONTINUE LAST PLAYED';
+      document.getElementById('overlaySub').innerHTML = `Welcome back! <strong>${getDistrictName(player.x, player.z)}</strong> &bull; Mission ${activeMissionIdx + 1}/${MISSIONS.length} &bull; <strong>$${saveData.cash}</strong> &bull; ${saveData.ownedCars.length} Cars &bull; ${saveData.ownedHomes.length} Homes`;
+      const rBtn = document.getElementById('resetSaveBtn');
+      if (rBtn) rBtn.style.display = 'inline-flex';
+    } else {
+      equipWeapon(saveData.loadout[1] || saveData.loadout[0] || 'rifle');
+      startMission(0);
+      applyTimeOfDay('day');
+    }
     updateWeaponStripUI();
-    startMission(0);
-    applyTimeOfDay('day');
     updateHud();
+    saveReady = true;
     requestAnimationFrame(animate);
   })();
   </script>
